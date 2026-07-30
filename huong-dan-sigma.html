@@ -1,0 +1,1866 @@
+<meta charset="utf-8" />
+<title>Hướng dẫn Sigma — Purple Team Lab</title>
+
+<style>
+  :root {
+    --bg: #f3f2f8;
+    --surface: #ffffff;
+    --surface-2: #eeecf6;
+    --code-bg: #1a1826;
+    --code-ink: #e7e3f5;
+    --ink: #1b1826;
+    --ink-soft: #45415a;
+    --muted: #6f6a82;
+    --line: #e1ddee;
+    --line-strong: #cdc7e0;
+    --accent: #6640ff;
+    --accent-ink: #6640ff;
+    --accent-soft: #ece7ff;
+    --red: #cc3546;
+    --red-soft: #fbe7ea;
+    --blue: #2861e6;
+    --blue-soft: #e5edfd;
+    --warn: #9a6400;
+    --warn-soft: #fbf0dc;
+    --good: #1f8a5b;
+    --hl: #ffe27a;
+    --hl-ink: #3a2f00;
+    --radius: 12px;
+    --mono: "Cascadia Code", "Cascadia Mono", "JetBrains Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --shadow: 0 1px 2px rgba(27,24,38,.06), 0 8px 24px -12px rgba(27,24,38,.14);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e0d15;
+      --surface: #16151f;
+      --surface-2: #1d1b28;
+      --code-bg: #0a0910;
+      --code-ink: #e5e1f4;
+      --ink: #e9e6f2;
+      --ink-soft: #bab5cb;
+      --muted: #8b8699;
+      --line: #292636;
+      --line-strong: #3a3650;
+      --accent: #a48bff;
+      --accent-ink: #b6a2ff;
+      --accent-soft: #221d38;
+      --red: #ff7b83;
+      --red-soft: #2c1418;
+      --blue: #7ea6ff;
+      --blue-soft: #131f38;
+      --warn: #e6b360;
+      --warn-soft: #281f10;
+      --good: #52c98d;
+      --hl: #6f5a12;
+      --hl-ink: #fff2c9;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 30px -14px rgba(0,0,0,.7);
+    }
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f3f2f8; --surface: #ffffff; --surface-2: #eeecf6; --code-bg: #1a1826; --code-ink: #e7e3f5;
+    --ink: #1b1826; --ink-soft: #45415a; --muted: #6f6a82; --line: #e1ddee; --line-strong: #cdc7e0;
+    --accent: #6640ff; --accent-ink: #6640ff; --accent-soft: #ece7ff; --red: #cc3546; --red-soft: #fbe7ea;
+    --blue: #2861e6; --blue-soft: #e5edfd; --warn: #9a6400; --warn-soft: #fbf0dc; --good: #1f8a5b;
+    --hl: #ffe27a; --hl-ink: #3a2f00;
+    --shadow: 0 1px 2px rgba(27,24,38,.06), 0 8px 24px -12px rgba(27,24,38,.14);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e0d15; --surface: #16151f; --surface-2: #1d1b28; --code-bg: #0a0910; --code-ink: #e5e1f4;
+    --ink: #e9e6f2; --ink-soft: #bab5cb; --muted: #8b8699; --line: #292636; --line-strong: #3a3650;
+    --accent: #a48bff; --accent-ink: #b6a2ff; --accent-soft: #221d38; --red: #ff7b83; --red-soft: #2c1418;
+    --blue: #7ea6ff; --blue-soft: #131f38; --warn: #e6b360; --warn-soft: #281f10; --good: #52c98d;
+    --hl: #6f5a12; --hl-ink: #fff2c9;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 30px -14px rgba(0,0,0,.7);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .app { display: grid; grid-template-columns: 312px minmax(0, 1fr); min-height: 100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: sticky; top: 0; align-self: start;
+    height: 100vh; display: flex; flex-direction: column;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+  }
+  .brand { padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+  .brand .kicker {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent-ink); display: flex; align-items: center; gap: 8px;
+  }
+  .brand .kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .brand h1 { font-size: 17px; margin: 10px 0 2px; letter-spacing: -.01em; }
+  .brand p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  .search-wrap { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  .search-box { position: relative; }
+  .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+  #q {
+    width: 100%; padding: 10px 30px 10px 33px; border-radius: 9px;
+    border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 13.5px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  #q:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  #q::placeholder { color: var(--muted); }
+  #clearBtn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    border: none; background: var(--surface-2); color: var(--muted); cursor: pointer;
+    width: 20px; height: 20px; border-radius: 6px; font-size: 14px; line-height: 1; display: none;
+  }
+  #clearBtn:hover { color: var(--ink); }
+  .search-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 8px; min-height: 14px; letter-spacing: .02em; }
+  .search-meta b { color: var(--accent-ink); font-weight: 600; }
+
+  .toc { flex: 1; overflow-y: auto; padding: 12px 12px 28px; }
+  .toc-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; }
+  .toc a {
+    display: flex; align-items: baseline; gap: 10px; text-decoration: none;
+    color: var(--ink-soft); padding: 7px 10px; border-radius: 8px; font-size: 13.5px;
+    line-height: 1.35; transition: background .12s, color .12s;
+  }
+  .toc a:hover { background: var(--surface-2); color: var(--ink); }
+  .toc a .num { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 20px; font-variant-numeric: tabular-nums; }
+  .toc a.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .toc a.active .num { color: var(--accent-ink); }
+  .toc a[hidden] { display: none; }
+
+  .side-foot { border-top: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .theme-btn {
+    display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line-strong);
+    background: var(--bg); color: var(--ink-soft); border-radius: 8px; padding: 6px 10px;
+    font-family: var(--mono); font-size: 11px; cursor: pointer; transition: border-color .12s, color .12s;
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .side-foot .ver { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+
+  /* ---------- Content ---------- */
+  .content { padding: 0 clamp(20px, 5vw, 72px) 120px; max-width: 900px; }
+  .doc-head { padding: 48px 0 8px; }
+  .doc-head .eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); }
+  .doc-head h2.title { font-size: clamp(30px, 4vw, 41px); line-height: 1.08; letter-spacing: -.022em; margin: 14px 0 0; text-wrap: balance; font-weight: 700; }
+  .doc-head .lead { font-size: 17px; color: var(--ink-soft); margin: 14px 0 0; max-width: 60ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .01em;
+    padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-strong);
+    color: var(--ink-soft); background: var(--surface); display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip.ok::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+
+  /* section */
+  .doc-section { display: flex; flex-direction: column; gap: 18px; padding-top: 40px; margin-top: 40px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+  .doc-section:first-of-type { border-top: none; }
+  .doc-section[hidden] { display: none; }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; }
+  .sec-head .n { font-family: var(--mono); font-size: 14px; color: var(--accent-ink); font-weight: 600; padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .sec-head h3 { font-size: clamp(22px, 3vw, 27px); letter-spacing: -.018em; margin: 0; line-height: 1.15; text-wrap: balance; font-weight: 700; }
+
+  .prose > * + * { margin-top: 1rem; }
+  .prose h4 { font-size: 17px; letter-spacing: -.01em; margin: 2rem 0 0; font-weight: 650; }
+  .prose h4 + * { margin-top: .7rem; }
+  .prose p { max-width: 68ch; }
+  .prose strong { font-weight: 650; color: var(--ink); }
+  .prose a { color: var(--accent-ink); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+  .prose a:hover { border-bottom-color: var(--accent); }
+  .prose ul, .prose ol { max-width: 68ch; padding-left: 1.3em; }
+  .prose li + li { margin-top: .4rem; }
+  .prose li::marker { color: var(--accent-ink); }
+  .prose ol li::marker { font-family: var(--mono); font-size: .85em; }
+
+  code {
+    font-family: var(--mono); font-size: .86em;
+    background: var(--surface-2); color: var(--ink);
+    padding: .12em .4em; border-radius: 5px; border: 1px solid var(--line);
+    word-break: break-word;
+  }
+
+  /* code blocks */
+  .codeblock { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line-strong); box-shadow: var(--shadow); }
+  .codebar { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: color-mix(in srgb, var(--code-bg) 92%, #fff 8%); border-bottom: 1px solid rgba(255,255,255,.06); }
+  .codebar .lang { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #9d95c7; }
+  .copy-btn {
+    font-family: var(--mono); font-size: 11px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); color: #cfc9ea;
+    padding: 3px 9px; border-radius: 6px; transition: background .12s, color .12s, border-color .12s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .copy-btn.done { color: #7ce6a8; border-color: rgba(124,230,168,.4); }
+  pre.code { margin: 0; background: var(--code-bg); color: var(--code-ink); padding: 15px 16px; overflow-x: auto; }
+  pre.code code { background: none; border: none; padding: 0; color: inherit; font-size: 12.9px; line-height: 1.65; white-space: pre; }
+  .prose > .codeblock { margin-top: 1rem; }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.6px; background: var(--surface); }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: var(--surface-2); font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+  td code { font-size: 12px; }
+
+  /* callouts */
+  .callout { border-radius: 11px; padding: 13px 16px 13px 15px; border: 1px solid var(--line); border-left-width: 4px; background: var(--surface); font-size: 14px; }
+  .callout p { margin: 0; max-width: none; }
+  .callout p + p { margin-top: .5rem; }
+  .callout.note { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .callout.warn .tag, .callout.note .tag { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; display: block; margin-bottom: 4px; }
+  .callout.warn .tag { color: var(--warn); }
+  .callout.note .tag { color: var(--accent-ink); }
+
+  .team { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .82em; padding: 1px 8px; border-radius: 999px; font-weight: 600; }
+  .team.red { background: var(--red-soft); color: var(--red); }
+  .team.blue { background: var(--blue-soft); color: var(--blue); }
+
+  mark.search-hl { background: var(--hl); color: var(--hl-ink); border-radius: 3px; padding: 0 1px; }
+
+  #noresults { margin-top: 40px; }
+
+  /* mobile */
+  .menu-toggle, .scrim { display: none; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed; z-index: 40; width: 300px; max-width: 84vw; left: 0; top: 0;
+      transform: translateX(-100%); transition: transform .24s ease; box-shadow: var(--shadow);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .content { padding-top: 8px; }
+    .doc-head { padding-top: 68px; }
+    .menu-toggle {
+      display: inline-flex; align-items: center; gap: 8px; position: fixed; z-index: 30; top: 12px; left: 12px;
+      background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink);
+      border-radius: 10px; padding: 9px 13px; font-family: var(--mono); font-size: 12px; cursor: pointer; box-shadow: var(--shadow);
+    }
+    .scrim { display: block; position: fixed; inset: 0; background: rgba(10,9,16,.5); z-index: 35; opacity: 0; pointer-events: none; transition: opacity .24s; }
+    .scrim.show { opacity: 1; pointer-events: auto; }
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+</style>
+
+<button class="menu-toggle" id="menuToggle" aria-label="Mở mục lục">☰ Mục lục</button>
+<div class="scrim" id="scrim"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="kicker">Detection&nbsp;as&nbsp;Code</div>
+      <h1>Hướng dẫn Sigma</h1>
+      <p>Splunk · Windows · Linux · Sysmon</p>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm lệnh, thuật ngữ…  ( / )" aria-label="Tìm trong tài liệu" />
+        <button id="clearBtn" aria-label="Xoá tìm kiếm">×</button>
+      </div>
+      <div class="search-meta" id="searchMeta"></div>
+    </div>
+
+    <nav class="toc" id="toc" aria-label="Mục lục">
+      <div class="toc-label">Mục lục · 17 phần</div>
+      <a href="#s1"><span class="num">01</span><span>Sigma là gì?</span></a>
+      <a href="#s2"><span class="num">02</span><span>Cách Sigma hoạt động</span></a>
+      <a href="#s3"><span class="num">03</span><span>Cài đặt từ A–Z <em style="font-style:normal;color:var(--accent-ink)">· cài ở máy nào?</em></span></a>
+      <a href="#s4"><span class="num">04</span><span>Cấu trúc file rule</span></a>
+      <a href="#s5"><span class="num">05</span><span>Modifiers</span></a>
+      <a href="#s6"><span class="num">06</span><span>Logsource</span></a>
+      <a href="#s7"><span class="num">07</span><span>Câu lệnh sigma-cli</span></a>
+      <a href="#s8"><span class="num">08</span><span>Pipeline</span></a>
+      <a href="#s9"><span class="num">09</span><span>Correlation rule</span></a>
+      <a href="#s10"><span class="num">10</span><span>Đưa vào Splunk</span></a>
+      <a href="#s11"><span class="num">11</span><span>Quy trình Purple Team</span></a>
+      <a href="#s12"><span class="num">12</span><span>Bộ rule mẫu</span></a>
+      <a href="#s13"><span class="num">13</span><span>Lỗi thường gặp</span></a>
+      <a href="#s14"><span class="num">14</span><span>Tài nguyên &amp; nguồn dẫn</span></a>
+      <a href="#s15"><span class="num">15</span><span>Chuẩn bị nguồn log (forwarder)</span></a>
+      <a href="#s16"><span class="num">16</span><span>Áp dụng cho forwarder Linux</span></a>
+      <a href="#s17"><span class="num">17</span><span>Vận hành trên Splunk server</span></a>
+      <a href="#scheat"><span class="num">A</span><span>Cheat Sheet</span></a>
+    </nav>
+
+    <div class="side-foot">
+      <button class="theme-btn" id="themeBtn" aria-label="Đổi giao diện sáng/tối"><span id="themeIcon">◐</span> <span id="themeLabel">Giao diện</span></button>
+      <span class="ver">sigma-cli 3.1.0</span>
+    </div>
+  </aside>
+
+  <main class="content" id="content">
+    <header class="doc-head">
+      <div class="eyebrow">Purple Team Lab · Sổ tay kỹ thuật</div>
+      <h2 class="title">Viết Sigma rule &amp; convert sang Splunk</h2>
+      <p class="lead">Từ chỗ <strong>cài Sigma ở máy nào</strong>, dựng nguồn log trên forwarder Windows và Linux, viết rule, dịch ra câu lệnh Splunk, đến khi alert thật sự chạy trên Splunk server — trình bày dễ hiểu nhất có thể.</p>
+      <div class="chips">
+        <span class="chip ok">Kiểm chứng trên máy bạn</span>
+        <span class="chip">Splunk SPL</span>
+        <span class="chip">Sysmon · Security · PowerShell</span>
+        <span class="chip">Linux · auditd · Sysmon for Linux</span>
+        <span class="chip">MITRE ATT&amp;CK</span>
+      </div>
+      <div class="callout note" style="margin-top:22px;">
+        <span class="tag">Ghi chú</span>
+        <p>Tài liệu này được viết và <strong>kiểm chứng thực tế</strong> trên chính máy của bạn: đã cài <code>sigma-cli</code>, viết rule, convert ra câu lệnh Splunk thật. Mọi câu lệnh và output trong đây đều là output thật, không phải lý thuyết suông.</p>
+      </div>
+    </header>
+
+    <!-- 1 -->
+    <section class="doc-section" id="s1">
+      <div class="sec-head"><span class="n">01</span><h3>Sigma là gì?</h3></div>
+      <div class="prose">
+        <p><strong>Sigma là một "ngôn ngữ chung" để viết luật phát hiện (detection rule) dưới dạng file YAML.</strong></p>
+        <p>Bạn hỏi: <em>"Sigma rule là file YAML áp dụng cho tất cả các SIEM đúng không?"</em> Câu trả lời chính xác hơn một chút:</p>
+        <div class="callout note">
+          <p>Sigma <strong>KHÔNG</strong> chạy trực tiếp trên SIEM. Bạn viết rule 1 lần bằng YAML, sau đó dùng công cụ <code>sigma</code> để <strong>dịch (convert)</strong> rule đó thành ngôn ngữ truy vấn riêng của từng SIEM.</p>
+        </div>
+        <p>Ví dụ cùng 1 rule Sigma, khi convert ra:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>SIEM</th><th>Ngôn ngữ đích</th><th>Ví dụ kết quả</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Splunk</strong> (bạn đang dùng)</td><td>SPL</td><td><code>source="WinEventLog:..." EventCode=1 Image="*\whoami.exe"</code></td></tr>
+            <tr><td>Elastic / ELK</td><td>Lucene / EQL / ES|QL</td><td><code>Image.keyword:*\whoami.exe</code></td></tr>
+            <tr><td>Microsoft Sentinel</td><td>KQL</td><td><code>where Image endswith "\whoami.exe"</code></td></tr>
+            <tr><td>QRadar</td><td>AQL</td><td><code>SELECT ... WHERE Image ILIKE '%\whoami.exe'</code></td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>Ví như thế này:</strong> Sigma giống như bạn viết một tài liệu bằng <strong>tiếng Anh</strong> (ngôn ngữ trung gian), rồi thuê một phần mềm dịch tự động ra tiếng Việt (Splunk), tiếng Nhật (Elastic), tiếng Pháp (Sentinel)… Bạn chỉ viết 1 lần, dịch được nhiều nơi.</p>
+        <h4>Tại sao Purple Team nên dùng Sigma?</h4>
+        <ul>
+          <li>Viết 1 lần, dùng lại được kể cả sau này công ty đổi SIEM.</li>
+          <li>Có kho <strong>hàng nghìn rule miễn phí</strong> cộng đồng viết sẵn (SigmaHQ) — bạn tải về convert sang Splunk là dùng được ngay.</li>
+          <li>Rule là file text → quản lý bằng Git, review như code, chuẩn "detection-as-code".</li>
+          <li>Chuẩn hoá theo <strong>MITRE ATT&amp;CK</strong> → dễ đo độ phủ (coverage) khi làm Purple Team.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="doc-section" id="s2">
+      <div class="sec-head"><span class="n">02</span><h3>Cách Sigma hoạt động</h3></div>
+      <div class="prose">
+        <p>Luồng xử lý luôn có <strong>3 thành phần</strong>:</p>
+        <div class="codeblock"><pre class="code" data-lang="sơ đồ"><code>┌─────────────┐      ┌──────────────┐      ┌─────────────┐      ┌──────────────┐
+│  RULE .yml  │  +   │   PIPELINE   │  +   │   BACKEND   │  =   │  QUERY SPLUNK │
+│ (bạn viết)  │      │ (bộ ánh xạ)  │      │ (bộ dịch)   │      │  (kết quả)    │
+└─────────────┘      └──────────────┘      └─────────────┘      └──────────────┘</code></pre></div>
+        <ol>
+          <li><strong>RULE</strong> — file YAML mô tả <em>"tôi muốn tìm cái gì"</em> (ví dụ: tiến trình whoami.exe).</li>
+          <li><strong>PIPELINE</strong> — bộ ánh xạ <em>"trong SIEM này, field đó tên là gì, log nằm ở đâu"</em>. Ví dụ: pipeline <code>sysmon</code> biết rằng "process_creation" = <code>EventCode=1</code> trong <code>Microsoft-Windows-Sysmon/Operational</code>.</li>
+          <li><strong>BACKEND</strong> — bộ dịch ra cú pháp của SIEM đích (ở đây là <code>splunk</code>).</li>
+        </ol>
+        <div class="callout warn">
+          <span class="tag">Quan trọng nhất</span>
+          <p>Với Splunk, bạn <strong>BẮT BUỘC</strong> phải chỉ định pipeline, nếu không rule sẽ dịch sai field/index. (Phần 8 giải thích kỹ.)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="doc-section" id="s3">
+      <div class="sec-head"><span class="n">03</span><h3>Cài đặt từ A–Z</h3></div>
+      <div class="prose">
+        <div class="callout note"><p>Toàn bộ phần này tôi đã chạy thật trên máy bạn (Windows 11, <code>winget</code> có sẵn). Bạn làm y hệt là được.</p></div>
+
+        <h4>3.0 — Cài Sigma ở máy nào? Server hay forwarder?</h4>
+        <div class="callout warn">
+          <span class="tag">Trả lời ngắn gọn</span>
+          <p><strong>Không cài lên Splunk server, cũng không cài lên forwarder.</strong> <code>sigma-cli</code> là công cụ <em>dịch offline</em>, chạy trên <strong>máy làm việc của bạn</strong>. Nó không kết nối tới Splunk, không đọc log, không chạy thường trú (không phải service/agent). Chỉ có <strong>kết quả đầu ra</strong> — câu SPL hoặc file <code>savedsearches.conf</code> — mới được mang lên Splunk server.</p>
+          <p>Nói cách khác: Sigma là <em>compiler</em>, không phải <em>runtime</em>. Cái chạy 24/7 để bắt tấn công vẫn là Splunk.</p>
+        </div>
+
+        <p>Ánh xạ vào đúng lab của bạn — <strong>1 Splunk server trên Windows + 2 Universal Forwarder (Windows và Linux)</strong>:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Máy</th><th>Vai trò với Sigma</th><th>Cần cài gì</th><th>sigma-cli?</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Máy phân tích</strong><br><span style="color:var(--muted)">(máy bạn đang ngồi; có thể chính là Splunk server)</span></td><td>Nơi <strong>viết rule</strong> và <strong>convert</strong></td><td>Python 3.10+ · <code>sigma-cli</code> · plugin · thư mục rule quản lý bằng Git</td><td><strong style="color:var(--good)">✅ CÓ — duy nhất ở đây</strong></td></tr>
+            <tr><td><strong>Splunk server (Windows)</strong><br><span style="color:var(--muted)">indexer + search head</span></td><td>Nơi <strong>rule chạy</strong> (alert / saved search)</td><td>Add-on để tách field: <code>Splunk_TA_windows</code>, <code>Splunk_TA_nix</code> · app chứa <code>savedsearches.conf</code> · index <code>windows</code>, <code>linux</code></td><td>❌ KHÔNG</td></tr>
+            <tr><td><strong>Forwarder Windows (UF)</strong></td><td>Nơi <strong>sinh log</strong></td><td>Sysmon + config · <code>inputs.conf</code> bật 4 kênh log · Audit Policy</td><td>❌ KHÔNG</td></tr>
+            <tr><td><strong>Forwarder Linux (UF)</strong></td><td>Nơi <strong>sinh log</strong></td><td>auditd (và/hoặc Sysmon for Linux) · <code>inputs.conf</code> monitor file log</td><td>❌ KHÔNG</td></tr>
+          </tbody>
+        </table></div>
+
+        <div class="codeblock"><pre class="code" data-lang="kiến trúc"><code>        MÁY PHÂN TÍCH  (Windows / Linux / macOS đều được)
+        ┌──────────────────────────────────────────────┐
+        │  Python + sigma-cli + plugin (splunk,        │
+        │  sysmon, windows)                            │
+        │  C:\SigmaLab\rules\*.yml   ← quản lý bằng Git │
+        │                │                             │
+        │                │  sigma check                │
+        │                │  sigma convert -t splunk    │
+        │                ▼                             │
+        │      SPL  hoặc  savedsearches.conf           │
+        └────────────────┬─────────────────────────────┘
+                         │  dán tay / copy file / CI-CD
+                         ▼
+        ┌──────────────────────────────────────────────┐
+        │  SPLUNK SERVER  (Windows)                    │
+        │  search head + indexer                       │
+        │                                              │
+        │  etc/apps/purple_sigma/local/                │
+        │        savedsearches.conf   ← rule chạy ở đây │
+        │  + Splunk_TA_windows  (tách EventCode…)      │
+        │  + Splunk_TA_nix      (tách log Linux)       │
+        │  + index: windows, linux                     │
+        └───────▲──────────────────────────▲───────────┘
+                │ TCP 9997                 │ TCP 9997
+     ┌──────────┴──────────┐    ┌──────────┴──────────────┐
+     │  UF WINDOWS         │    │  UF LINUX               │
+     │  Sysmon             │    │  auditd                 │
+     │  WinEventLog:       │    │  /var/log/audit/audit.log│
+     │   Security          │    │  /var/log/secure         │
+     │   Application       │    │  (tuỳ chọn:              │
+     │   Sysmon/Operational│    │   Sysmon for Linux)      │
+     │   PowerShell/Oper.  │    │                          │
+     │  ⛔ KHÔNG cài sigma │    │  ⛔ KHÔNG cài sigma      │
+     └─────────────────────┘    └──────────────────────────┘</code></pre></div>
+
+        <h4>Vậy nên cài sigma-cli ngay trên Splunk server Windows không?</h4>
+        <ul>
+          <li><strong>Lab / học tập → được, và tiện.</strong> Không xung đột gì, vì <code>sigma-cli</code> chỉ là script Python nằm trong venv riêng (<code>C:\SigmaLab\venv</code>), không mở port, không sửa cấu hình Splunk. Convert xong dán ngay vào Splunk Web ở cùng máy.</li>
+          <li><strong>Môi trường thật → nên tách.</strong> Đặt <code>sigma-cli</code> trên máy phân tích hoặc runner CI/CD, không cài Python lên máy production. Rule nằm trong Git, CI convert rồi đẩy <code>savedsearches.conf</code> xuống Splunk (xem <a href="#s17">phần 17</a>).</li>
+          <li><strong>Tuyệt đối không cài lên forwarder.</strong> Forwarder chỉ có một việc: gom log và đẩy đi. Cài thêm gì lên đó là tăng bề mặt tấn công mà không được lợi gì.</li>
+        </ul>
+        <div class="callout note"><p><strong>Thứ tự làm đúng:</strong> ① dựng nguồn log trên forwarder (<a href="#s15">phần 15</a>) → ② cài add-on + index trên Splunk server → ③ mới cài <code>sigma-cli</code> và viết rule. Làm ngược lại thì rule convert ra rất đẹp nhưng Splunk trả về 0 kết quả, và bạn sẽ mất nhiều giờ đi tìm lỗi ở nhầm chỗ.</p></div>
+
+        <h4>3.1 — Điều kiện cần: Python 3.10+</h4>
+        <p>Máy bạn <strong>chưa có Python</strong>. Cài bằng winget (mở <strong>PowerShell</strong>):</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements</code></pre></div>
+        <p>Sau khi cài xong, <strong>đóng và mở lại PowerShell</strong> để nhận đường dẫn Python mới. Kiểm tra:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>python --version    # kỳ vọng: Python 3.12.x</code></pre></div>
+        <div class="callout note"><p><strong>Lưu ý:</strong> Nếu gõ <code>python</code> mà Windows mở Microsoft Store, nghĩa là PATH chưa cập nhật — mở lại PowerShell, hoặc dùng đường dẫn đầy đủ: <code>&amp; "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" --version</code></p></div>
+
+        <h4>3.2 — Tạo môi trường ảo (venv)</h4>
+        <p>Nên làm để không làm bẩn Python hệ thống:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code># Tạo thư mục làm việc cho Sigma
+mkdir C:\SigmaLab
+cd C:\SigmaLab
+
+# Tạo môi trường ảo
+python -m venv venv
+
+# Kích hoạt (mỗi lần mở PowerShell mới đều phải chạy lại dòng này)
+.\venv\Scripts\Activate.ps1</code></pre></div>
+        <div class="callout note"><p>Nếu bị lỗi <em>"running scripts is disabled"</em>, chạy 1 lần: <code>Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</code></p></div>
+        <p>Khi kích hoạt thành công, đầu dòng lệnh sẽ có <code>(venv)</code>.</p>
+
+        <h4>3.3 — Cài sigma-cli</h4>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>pip install --upgrade pip
+pip install sigma-cli
+
+sigma version      # tôi test ra: 3.1.0</code></pre></div>
+
+        <h4>3.4 — Cài plugin (backend + pipeline) cho Splunk và Windows</h4>
+        <p><code>sigma-cli</code> cài xong mới chỉ là "bộ khung", chưa biết dịch ra Splunk. Phải cài thêm plugin:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma plugin install splunk     # backend Splunk + pipeline splunk_windows, splunk_cim...
+sigma plugin install sysmon     # pipeline ánh xạ log chung -> Sysmon
+sigma plugin install windows    # pipeline ánh xạ log chung -> kênh Windows (Security, PowerShell...)</code></pre></div>
+        <p>Kiểm tra plugin đã cài:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma list targets      # xem backend nào đang có
+sigma list pipelines    # xem pipeline nào đang có</code></pre></div>
+        <p>Kết quả thật trên máy bạn:</p>
+        <div class="codeblock"><pre class="code" data-lang="output"><code>TARGETS:
+  splunk       -> Splunk SPL & tstats data model queries
+  splunk_spl2  -> Splunk SPL2 queries
+
+PIPELINES:
+  splunk_windows              (priority 20) -> Splunk Windows log source conditions
+  splunk_sysmon_acceleration  (priority 25) -> Sysmon search acceleration
+  splunk_cim                  (priority 20) -> Splunk CIM Data Model Mapping
+  sysmon                      (priority 10) -> Generic Log Sources to Sysmon Transformation
+  windows-logsources          (priority 10) -> Add Channel condition for Windows log sources
+  windows-audit               (priority 10) -> Map generic log sources to Windows audit logs</code></pre></div>
+        <p>Đến đây bạn đã cài xong hoàn toàn.</p>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="doc-section" id="s4">
+      <div class="sec-head"><span class="n">04</span><h3>Cấu trúc file rule</h3></div>
+      <div class="prose">
+        <p>Đây là 1 file Sigma đầy đủ. Tôi chú thích <strong>từng dòng</strong> bằng <code>#</code>:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: Whoami Execution                    # Tên rule, ngắn gọn, con người đọc
+id: e28a5a99-da44-436d-b7a0-2afc20a5f413    # ID duy nhất (UUID). Tạo tại uuidgenerator.net
+status: test                               # experimental | test | stable | deprecated
+description: Phat hien lenh whoami          # Mô tả rule làm gì
+references:                                # Nguồn tham khảo (link kỹ thuật)
+    - https://attack.mitre.org/techniques/T1033/
+author: Purple Team Lab
+date: 2026-07-08                           # Ngày tạo (YYYY-MM-DD)
+tags:                                      # Gắn thẻ MITRE ATT&CK để đo coverage
+    - attack.discovery                     # Tactic (giai đoạn tấn công)
+    - attack.t1033                         # Technique (kỹ thuật cụ thể)
+
+logsource:                                 # === NGUỒN LOG === (rất quan trọng)
+    product: windows                       # hệ điều hành
+    category: process_creation             # loại sự kiện (xem bảng phần 6)
+
+detection:                                 # === LOGIC PHÁT HIỆN === (trái tim của rule)
+    selection:                             # đặt tên tuỳ ý cho 1 nhóm điều kiện
+        Image|endswith: '\whoami.exe'      # field Image kết thúc bằng \whoami.exe
+    condition: selection                   # kết hợp các nhóm: ở đây chỉ cần "selection" đúng
+
+falsepositives:                            # Các trường hợp báo nhầm có thể gặp
+    - Admin kiem tra quyen
+level: medium                              # informational | low | medium | high | critical</code></pre></div>
+
+        <h4>Các phần BẮT BUỘC vs TUỲ CHỌN</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Phần</th><th>Bắt buộc?</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>✅ Bắt buộc</td><td></td></tr>
+            <tr><td><code>logsource</code></td><td>✅ Bắt buộc</td><td>quyết định rule chạy trên log nào</td></tr>
+            <tr><td><code>detection</code></td><td>✅ Bắt buộc</td><td>phải có ít nhất 1 selection + <code>condition</code></td></tr>
+            <tr><td><code>id</code>, <code>status</code>, <code>description</code>, <code>author</code>, <code>date</code>, <code>references</code>, <code>tags</code>, <code>falsepositives</code>, <code>level</code></td><td>⬜ Tuỳ chọn</td><td>nhưng <strong>rất nên có</strong> để rule chuyên nghiệp, dễ quản lý</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>Hiểu về <code>detection</code> và <code>condition</code></h4>
+        <p><code>detection</code> gồm nhiều "khối tìm kiếm" (bạn tự đặt tên) + 1 dòng <code>condition</code> để ghép chúng lại bằng logic:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>detection:
+    selection_a:
+        EventID: 4625
+    selection_b:
+        LogonType: 3
+    filter_noise:
+        IpAddress: '127.0.0.1'
+    condition: (selection_a and selection_b) and not filter_noise</code></pre></div>
+        <p>Các toán tử trong <code>condition</code>:</p>
+        <ul>
+          <li><code>and</code>, <code>or</code>, <code>not</code></li>
+          <li><code>1 of selection_*</code> — chỉ cần 1 khối bắt đầu bằng "selection_" khớp</li>
+          <li><code>all of selection_*</code> — tất cả khối "selection_" phải khớp</li>
+          <li><code>all of them</code> — tất cả các khối</li>
+        </ul>
+        <div class="callout note">
+          <span class="tag">Mẹo đặt tên (quy ước cộng đồng)</span>
+          <p>Khối muốn KHỚP → đặt tên <code>selection…</code>. Khối muốn LOẠI TRỪ (giảm báo nhầm) → đặt tên <code>filter…</code>, rồi dùng <code>and not filter…</code></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="doc-section" id="s5">
+      <div class="sec-head"><span class="n">05</span><h3>Modifiers</h3></div>
+      <div class="prose">
+        <p>Modifier là "phép biến đổi" gắn sau tên field bằng dấu <code>|</code>. Đây là thứ làm Sigma mạnh.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Modifier</th><th>Ý nghĩa</th><th>Ví dụ</th><th>Khớp với</th></tr></thead>
+          <tbody>
+            <tr><td><code>|contains</code></td><td>chứa chuỗi</td><td><code>CommandLine|contains: 'mimikatz'</code></td><td><code>…mimikatz…</code></td></tr>
+            <tr><td><code>|startswith</code></td><td>bắt đầu bằng</td><td><code>Image|startswith: 'C:\Temp'</code></td><td><code>C:\Temp\…</code></td></tr>
+            <tr><td><code>|endswith</code></td><td>kết thúc bằng</td><td><code>Image|endswith: '\cmd.exe'</code></td><td><code>…\cmd.exe</code></td></tr>
+            <tr><td><code>|all</code></td><td>phải chứa TẤT CẢ giá trị trong list</td><td><code>CommandLine|contains|all:</code></td><td>chứa cả A và B</td></tr>
+            <tr><td><code>|re</code></td><td>biểu thức chính quy (regex)</td><td><code>CommandLine|re: '\d{4}'</code></td><td>có 4 chữ số</td></tr>
+            <tr><td><code>|windash</code></td><td>tự sinh mọi kiểu dấu gạch <code>-</code> <code>/</code> <code>–</code> <code>—</code></td><td><code>|contains|windash: ' -enc '</code></td><td><code> -enc </code>, <code> /enc </code>, <code> –enc </code>…</td></tr>
+            <tr><td><code>|base64</code> / <code>|base64offset</code></td><td>tự mã hoá giá trị sang base64 để so</td><td>dùng khi attacker encode</td><td></td></tr>
+            <tr><td><code>|cidr</code></td><td>so khớp dải IP</td><td><code>SourceIp|cidr: '10.0.0.0/8'</code></td><td>mọi IP trong dải</td></tr>
+            <tr><td><code>|gt |gte |lt |lte</code></td><td>so sánh số lớn/nhỏ</td><td><code>Count|gte: 10</code></td><td>≥ 10</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>Cách kết hợp giá trị (list)</h4>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>detection:
+    # LIST bình thường = HOẶC (OR): khớp 1 trong các giá trị
+    selection:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'      # khớp cmd.exe HOẶC powershell.exe
+
+    # Dùng |all = VÀ (AND): phải chứa tất cả
+    selection2:
+        CommandLine|contains|all:
+            - '-noprofile'
+            - '-windowstyle hidden'  # phải chứa CẢ HAI</code></pre></div>
+
+        <p><strong>Ví dụ thật về <code>|windash</code></strong> — tôi convert rule PowerShell encoded, 1 dòng <code>windash</code> tự nở ra thành nhiều biến thể dấu gạch:</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>CommandLine="* -enc *" OR CommandLine="* /enc *" OR CommandLine="* –enc *" OR ...</code></pre></div>
+        <p>→ Bạn viết 1 dòng, Sigma tự phòng thủ mọi kiểu attacker né bằng dấu gạch khác nhau. Rất mạnh.</p>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="doc-section" id="s6">
+      <div class="sec-head"><span class="n">06</span><h3>Logsource</h3></div>
+      <div class="prose">
+        <p><code>logsource</code> cho Sigma biết rule này áp lên loại log nào. <strong>Pipeline</strong> sẽ dịch nó thành đúng <code>source</code>/<code>EventCode</code> trong Splunk.</p>
+        <p>Bạn đang đẩy 4 loại log: <strong>Security, Application, Sysmon, PowerShell</strong>. Bảng dưới là các <code>logsource</code> bạn sẽ dùng nhiều nhất:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Bạn muốn bắt gì</th><th>Viết logsource</th><th>Pipeline cần dùng</th><th>Dịch ra Splunk</th></tr></thead>
+          <tbody>
+            <tr><td>Tiến trình tạo mới</td><td><code>category: process_creation</code></td><td><code>sysmon</code></td><td>Sysmon <code>EventCode=1</code></td></tr>
+            <tr><td>Tiến trình truy cập tiến trình khác</td><td><code>category: process_access</code></td><td><code>sysmon</code></td><td>Sysmon <code>EventCode=10</code></td></tr>
+            <tr><td>Kết nối mạng</td><td><code>category: network_connection</code></td><td><code>sysmon</code></td><td>Sysmon <code>EventCode=3</code></td></tr>
+            <tr><td>Tạo/sửa file</td><td><code>category: file_event</code></td><td><code>sysmon</code></td><td>Sysmon <code>EventCode=11</code></td></tr>
+            <tr><td>Sửa registry</td><td><code>category: registry_set</code></td><td><code>sysmon</code></td><td>Sysmon <code>EventCode=13</code></td></tr>
+            <tr><td>Log bảo mật Windows (đăng nhập, tạo user…)</td><td><code>service: security</code></td><td><code>splunk_windows</code></td><td><code>source="WinEventLog:Security"</code></td></tr>
+            <tr><td>PowerShell ScriptBlock</td><td><code>category: ps_script</code></td><td><code>windows-logsources</code></td><td>PowerShell/Operational <code>EventCode=4104</code></td></tr>
+            <tr><td>Log ứng dụng</td><td><code>service: application</code></td><td><code>splunk_windows</code></td><td><code>source="WinEventLog:Application"</code></td></tr>
+            <tr><td>PowerShell module log</td><td><code>category: ps_module</code></td><td><code>windows-logsources</code></td><td><code>EventCode=4103</code></td></tr>
+          </tbody>
+        </table></div>
+        <h4>Quy tắc chọn pipeline theo logsource</h4>
+        <ul>
+          <li><code>category: process_creation / process_access / network_connection…</code> → dùng pipeline <strong><code>sysmon</code></strong> (vì Sysmon là nguồn cấp các sự kiện này) <strong>+</strong> <code>splunk_windows</code>.</li>
+          <li><code>service: security / application / system</code> → chỉ cần <strong><code>splunk_windows</code></strong>.</li>
+          <li><code>category: ps_script / ps_module</code> → dùng <strong><code>windows-logsources</code></strong> + <code>splunk_windows</code>.</li>
+        </ul>
+        <div class="callout note"><p>Bạn có thể xếp chồng nhiều pipeline: <code>-p sysmon -p splunk_windows</code>. Chúng chạy theo thứ tự ưu tiên (priority) và bổ sung cho nhau.</p></div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="doc-section" id="s7">
+      <div class="sec-head"><span class="n">07</span><h3>Câu lệnh sigma-cli</h3></div>
+      <div class="prose">
+        <p>Đây là toàn bộ lệnh bạn cần, kèm ví dụ <strong>đã chạy thật</strong>.</p>
+
+        <h4>7.1 — <code>sigma convert</code> (lệnh dùng nhiều nhất)</h4>
+        <p>Cú pháp:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t &lt;backend&gt; -p &lt;pipeline1&gt; -p &lt;pipeline2&gt; &lt;file_hoặc_thư_mục.yml&gt;</code></pre></div>
+        <p><strong>Ví dụ 1 — convert 1 rule Sysmon:</strong></p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows whoami.yml</code></pre></div>
+        <p>Kết quả thật:</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\whoami.exe"</code></pre></div>
+        <p><strong>Ví dụ 2 — convert cả một thư mục rule cùng lúc</strong> (Sigma tự đệ quy vào thư mục con):</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows .\rules\</code></pre></div>
+        <p><strong>Ví dụ 3 — xuất ra file thay vì in màn hình:</strong></p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows whoami.yml -o ket-qua.spl</code></pre></div>
+        <p><strong>Ví dụ 4 — xuất định dạng <code>savedsearches.conf</code> để dán thẳng vào Splunk:</strong></p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows -f savedsearches whoami.yml</code></pre></div>
+        <p>Kết quả thật:</p>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code>[default]
+dispatch.earliest_time = -30d
+dispatch.latest_time = now
+
+[Whoami Execution]
+description = Phat hien lenh whoami - ke tan cong thuong chay sau khi chiem duoc shell
+search = source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\whoami.exe"</code></pre></div>
+
+        <h4>Các cờ (option) hay dùng của <code>convert</code></h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Cờ</th><th>Tác dụng</th></tr></thead>
+          <tbody>
+            <tr><td><code>-t, --target</code></td><td>backend đích: <code>splunk</code> hoặc <code>splunk_spl2</code></td></tr>
+            <tr><td><code>-p, --pipeline</code></td><td>pipeline (lặp lại nhiều lần được); nhận cả <strong>file YAML pipeline tự viết</strong></td></tr>
+            <tr><td><code>-f, --format</code></td><td>định dạng: <code>default</code> (SPL thô), <code>savedsearches</code>, <code>data_model</code></td></tr>
+            <tr><td><code>-o, --output</code></td><td>ghi ra 1 file</td></tr>
+            <tr><td><code>-od, --output-dir</code></td><td>mỗi rule ghi ra 1 file riêng trong thư mục</td></tr>
+            <tr><td><code>-s, --skip-unsupported</code></td><td>bỏ qua rule mà backend không dịch được (thay vì báo lỗi dừng)</td></tr>
+            <tr><td><code>--without-pipeline</code></td><td>ép convert không cần pipeline (chỉ để thử nghiệm, KHÔNG khuyến nghị)</td></tr>
+            <tr><td><code>-j, --json-indent N</code></td><td>in JSON đẹp (khi format trả JSON)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>7.2 — <code>sigma check</code> (kiểm tra rule đúng chuẩn chưa)</h4>
+        <p>Chạy TRƯỚC khi convert để bắt lỗi cú pháp, tag MITRE sai, thiếu field:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma check .\rules\</code></pre></div>
+        <p>Kết quả tốt sẽ là:</p>
+        <div class="codeblock"><pre class="code" data-lang="output"><code>Found 0 errors, 0 condition errors and 0 issues.
+No validation issues found.</code></pre></div>
+        <div class="callout warn"><span class="tag">Cảnh báo</span><p>Trên máy bạn, lệnh này lần đầu bị lỗi SSL (tải dữ liệu MITRE về để kiểm tra tag). Xem <a href="#s13">phần 13</a> để fix — chỉ cần set 1 biến môi trường.</p></div>
+
+        <h4>7.3 — <code>sigma list</code> (xem những gì đang có)</h4>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma list targets      # các backend
+sigma list pipelines    # các pipeline
+sigma list formats splunk   # các format của backend splunk</code></pre></div>
+
+        <h4>7.4 — <code>sigma plugin</code> (quản lý plugin)</h4>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma plugin list                    # xem tất cả plugin (đã cài / có thể cài)
+sigma plugin install elasticsearch   # cài thêm backend khác (ví dụ Elastic)
+sigma plugin install sentinel        # Microsoft Sentinel (KQL)</code></pre></div>
+
+        <h4>7.5 — <code>sigma analyze</code> (nâng cao)</h4>
+        <p>Dùng để so sánh, đo coverage một tập rule lớn. Purple Team giai đoạn đầu chưa cần.</p>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="doc-section" id="s8">
+      <div class="sec-head"><span class="n">08</span><h3>Pipeline</h3></div>
+      <div class="prose">
+        <h4>Vì sao Splunk BẮT BUỘC có pipeline?</h4>
+        <p>Nếu bạn convert mà <strong>quên</strong> pipeline:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk whoami.yml
+# LỖI: backend splunk yêu cầu pipeline</code></pre></div>
+        <p>Lý do: rule của bạn chỉ ghi chung chung <code>category: process_creation</code>. Splunk <strong>không hiểu</strong> khái niệm đó — nó chỉ hiểu <code>source="WinEventLog:..."</code> và <code>EventCode=1</code>. <strong>Pipeline chính là cuốn từ điển ánh xạ</strong> giữa 2 thế giới đó.</p>
+        <p>Minh hoạ với cùng 1 rule <code>whoami.yml</code>, đổi pipeline → ra kết quả khác:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code># Với pipeline sysmon  -> trỏ vào log Sysmon
+-p sysmon -p splunk_windows
+=> source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\whoami.exe"</code></pre></div>
+
+        <h4>Các pipeline quan trọng của bạn</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Pipeline</th><th>Khi nào dùng</th></tr></thead>
+          <tbody>
+            <tr><td><code>sysmon</code></td><td>rule dùng <code>category:</code> các sự kiện endpoint (process, network, file, registry). Dịch sang Sysmon EventCode.</td></tr>
+            <tr><td><code>splunk_windows</code></td><td><strong>luôn kèm theo</strong> — thêm điều kiện <code>source="WinEventLog:..."</code> đúng kênh.</td></tr>
+            <tr><td><code>windows-logsources</code></td><td>rule PowerShell (<code>category: ps_script</code>) — thêm Channel PowerShell/Operational + EventCode 4104.</td></tr>
+            <tr><td><code>splunk_cim</code></td><td>nếu Splunk của bạn đã chuẩn hoá theo CIM (Common Information Model). Nâng cao.</td></tr>
+            <tr><td><code>splunk_sysmon_acceleration</code></td><td>tăng tốc tìm kiếm Sysmon (thêm từ khoá index). Tuỳ chọn.</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>Tự viết pipeline riêng (ví dụ: ép thêm <code>index=</code>)</h4>
+        <p>Splunk của bạn thường lưu Windows log vào 1 index cụ thể (ví dụ <code>index=windows</code>). Query Sigma mặc định KHÔNG có <code>index=</code>, nên khi dán vào Splunk bạn nên thêm. Có thể tự động hoá bằng pipeline riêng. Tạo file <code>my_splunk_pipeline.yml</code>:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>name: Custom Splunk config cho lab
+priority: 100
+postprocessing:
+    - type: template
+      template: "index=* {{ query }}"</code></pre></div>
+        <p>Rồi convert kèm nó:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows -p my_splunk_pipeline.yml whoami.yml</code></pre></div>
+        <p>Kết quả thật (đã có <code>index=*</code> ở đầu):</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\whoami.exe"</code></pre></div>
+        <div class="callout note"><p>Đổi <code>index=*</code> thành index thật của bạn (ví dụ <code>index=windows</code>) để query nhanh và đúng hơn.</p></div>
+      </div>
+    </section>
+
+    <!-- 9 -->
+    <section class="doc-section" id="s9">
+      <div class="sec-head"><span class="n">09</span><h3>Correlation rule</h3></div>
+      <div class="prose">
+        <p>Rule thường chỉ bắt <strong>1 sự kiện đơn lẻ</strong>. Nhưng nhiều tấn công chỉ lộ ra khi <strong>đếm/gộp nhiều sự kiện</strong> — ví dụ <em>"10 lần đăng nhập sai trong 5 phút"</em> (brute-force). Đây là lúc dùng <strong>correlation</strong>.</p>
+        <p>Correlation viết trong cùng file (ngăn cách bằng <code>---</code>), gồm 2 phần: <strong>rule gốc</strong> (bắt sự kiện lẻ) + <strong>rule tương quan</strong> (đếm/gộp).</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: Failed Logon Attempt
+id: 9c0d1e2f-3333-4444-a555-b66667777888    # &lt;- ID này được rule dưới tham chiếu
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4625        # đăng nhập thất bại
+    condition: selection
+level: low
+---
+title: Possible Brute Force Attack
+correlation:
+    type: event_count                 # loại: đếm số sự kiện
+    rules:
+        - 9c0d1e2f-3333-4444-a555-b66667777888   # trỏ tới rule gốc ở trên (theo id)
+    group-by:                          # gộp theo... (giống "GROUP BY" trong SQL)
+        - IpAddress
+        - TargetUserName
+    timespan: 5m                       # trong khoảng 5 phút
+    condition:
+        gte: 10                        # khi &gt;= 10 lần thì báo động
+level: high</code></pre></div>
+        <p>Convert ra Splunk (kết quả thật):</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>source="WinEventLog:Security" EventCode=4625
+
+| bin _time span=5m
+| stats count as event_count by _time IpAddress TargetUserName
+
+| search event_count &gt;= 10</code></pre></div>
+        <h4>Các <code>type</code> correlation hay dùng</h4>
+        <ul>
+          <li><code>event_count</code> — đếm số sự kiện (brute-force, port scan).</li>
+          <li><code>value_count</code> — đếm số <strong>giá trị khác nhau</strong> (ví dụ 1 tài khoản đăng nhập vào 50 máy khác nhau).</li>
+          <li><code>temporal</code> — nhiều loại sự kiện khác nhau xảy ra gần nhau về thời gian (chuỗi hành vi).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section class="doc-section" id="s10">
+      <div class="sec-head"><span class="n">10</span><h3>Đưa vào Splunk</h3></div>
+      <div class="prose">
+        <p>Sau khi có câu SPL, đưa vào Splunk theo 1 trong 3 cách:</p>
+        <h4>Cách 1 — Dán tay để test nhanh</h4>
+        <ol>
+          <li>Mở Splunk Web → <strong>Search &amp; Reporting</strong>.</li>
+          <li>Dán câu SPL, thêm <code>index=</code> phù hợp ở đầu, chọn khung thời gian.</li>
+          <li>Bấm tìm để xem có ra log không.</li>
+        </ol>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>index=windows source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\whoami.exe"</code></pre></div>
+
+        <h4>Cách 2 — Tạo Alert (cảnh báo tự động)</h4>
+        <ol>
+          <li>Chạy search như trên.</li>
+          <li><strong>Save As → Alert</strong>.</li>
+          <li>Chọn <strong>Scheduled</strong> (ví dụ mỗi 5 phút) hoặc <strong>Real-time</strong>.</li>
+          <li>Trigger condition: <em>Number of Results &gt; 0</em>.</li>
+          <li>Action: gửi email / ghi vào index cảnh báo / webhook…</li>
+        </ol>
+
+        <h4>Cách 3 — Dùng file <code>savedsearches.conf</code> (triển khai hàng loạt)</h4>
+        <p>Convert nhiều rule một lúc thành file cấu hình:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows -f savedsearches -o savedsearches.conf .\rules\</code></pre></div>
+        <p>Chép nội dung vào <code>$SPLUNK_HOME/etc/apps/&lt;app-cua-ban&gt;/local/savedsearches.conf</code>, khởi động lại Splunk. Mọi rule biến thành saved search cùng lúc.</p>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section class="doc-section" id="s11">
+      <div class="sec-head"><span class="n">11</span><h3>Quy trình Purple Team</h3></div>
+      <div class="prose">
+        <p>Đây là vòng lặp thực chiến để dùng Sigma trong Purple Team. Bạn có 1 máy đóng vai <span class="team red">RED — tấn công</span> và Splunk + Windows đóng vai <span class="team blue">BLUE — phát hiện</span>.</p>
+        <div class="codeblock"><pre class="code" data-lang="quy trình"><code>┌─────────────────────────────────────────────────────────────┐
+│  1. CHỌN kỹ thuật MITRE ATT&CK muốn kiểm thử (vd T1033)       │
+│                          ↓                                     │
+│  2. VIẾT rule Sigma cho kỹ thuật đó                            │
+│                          ↓                                     │
+│  3. sigma check  →  sigma convert  →  dán SPL vào Splunk       │
+│                          ↓                                     │
+│  4. RED: chạy hành vi tấn công trên máy Windows nạn nhân       │
+│                          ↓                                     │
+│  5. BLUE: kiểm tra Splunk có bắt được không?                   │
+│        ├─ CÓ  → rule tốt, chuyển sang stable, lưu Git          │
+│        └─ KHÔNG → sửa rule / kiểm tra log có được đẩy chưa     │
+│                          ↓                                     │
+│  6. TINH CHỈNH giảm báo nhầm (thêm filter) → lặp lại            │
+└─────────────────────────────────────────────────────────────┘</code></pre></div>
+
+        <h4>Ví dụ 1 vòng cụ thể với rule <code>whoami</code></h4>
+        <ol>
+          <li>Kỹ thuật: T1033 (System Owner/User Discovery).</li>
+          <li>Rule: <code>whoami.yml</code> (đã có ở phần 12).</li>
+          <li>Convert &amp; dán SPL vào Splunk, đặt khung thời gian "Last 15 minutes".</li>
+          <li><span class="team red">RED</span> — trên máy Windows nạn nhân, mở CMD gõ:
+            <div class="codeblock" style="margin-top:.6rem;"><pre class="code" data-lang="cmd"><code>whoami
+whoami /priv</code></pre></div>
+          </li>
+          <li><span class="team blue">BLUE</span> — quay lại Splunk bấm tìm. Nếu Sysmon EventCode=1 đã đẩy về, bạn sẽ thấy 2 dòng log whoami.exe. ✅ Rule hoạt động.</li>
+          <li>Nếu admin cũng hay chạy whoami → thêm <code>filter</code> loại trừ user admin, hoặc hạ <code>level</code>.</li>
+        </ol>
+        <div class="callout note"><span class="tag">Mẹo test an toàn</span><p>Dùng bộ <strong>Atomic Red Team</strong> (mã nguồn mở) để chạy các hành vi ATT&amp;CK chuẩn hoá — mỗi test map sẵn với 1 Txxxx, rất hợp để đo rule Sigma của bạn có bắt được không.</p></div>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section class="doc-section" id="s12">
+      <div class="sec-head"><span class="n">12</span><h3>Bộ rule mẫu</h3></div>
+      <div class="prose">
+        <p>6 rule dưới đây tôi đã viết, chạy <code>sigma check</code> (0 lỗi) và <code>sigma convert</code> ra SPL thành công trên máy bạn. Đủ phủ 3 nhóm log Windows bạn đang đẩy (Sysmon, Security, PowerShell). Rule cho <strong>forwarder Linux</strong> xem <a href="#s16">phần 16</a>. Chúng đã được lưu sẵn ở thư mục <code>sigma-rules-mau\</code> trong dự án.</p>
+
+        <h4>12.1 — <code>whoami.yml</code> · Discovery (Sysmon)</h4>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: Whoami Execution
+id: e28a5a99-da44-436d-b7a0-2afc20a5f413
+status: test
+description: Phat hien lenh whoami - ke tan cong thuong chay sau khi chiem duoc shell
+references:
+    - https://attack.mitre.org/techniques/T1033/
+author: Purple Team Lab
+date: 2026-07-08
+tags:
+    - attack.discovery
+    - attack.t1033
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection:
+        Image|endswith: '\whoami.exe'
+    condition: selection
+falsepositives:
+    - Admin kiem tra quyen
+level: medium</code></pre></div>
+        <p><strong>SPL:</strong> <code>source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\whoami.exe"</code></p>
+
+        <h4>12.2 — <code>encoded_powershell.yml</code> · Execution/Obfuscation (dùng <code>windash</code>)</h4>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: PowerShell Encoded Command
+id: 3a2b4c5d-1111-4222-8333-944445555666
+status: test
+description: Phat hien PowerShell chay voi tham so -EncodedCommand (ky thuat che giau lenh)
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+author: Purple Team Lab
+date: 2026-07-08
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.stealth
+    - attack.t1027
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_img:
+        - Image|endswith: '\powershell.exe'
+        - Image|endswith: '\pwsh.exe'
+    selection_cli:
+        CommandLine|contains|windash:
+            - ' -enc '
+            - ' -encodedcommand '
+            - ' -ec '
+    condition: selection_img and selection_cli
+falsepositives:
+    - Script quan tri hop le dung encoded command
+level: high</code></pre></div>
+        <p><strong>SPL:</strong> <code>... EventCode=1 Image IN ("*\powershell.exe", "*\pwsh.exe") CommandLine="* -enc *" OR CommandLine="* /enc *" OR …</code> (windash tự nở ra nhiều biến thể dấu gạch)</p>
+
+        <h4>12.3 — <code>lsass_access.yml</code> · Credential Access (Sysmon 10, có filter)</h4>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: Suspicious LSASS Process Access
+id: 7b8c9d0e-2222-4333-9444-a55556666777
+status: test
+description: Phat hien tien trinh la truy cap LSASS voi quyen doc bo nho (dau hieu dump credential kieu Mimikatz)
+references:
+    - https://attack.mitre.org/techniques/T1003/001/
+author: Purple Team Lab
+date: 2026-07-08
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess|contains:
+            - '0x1010'
+            - '0x1410'
+            - '0x147a'
+            - '0x1fffff'
+    filter_legit:
+        SourceImage|startswith:
+            - 'C:\Windows\System32\'
+            - 'C:\Program Files\'
+    condition: selection and not filter_legit
+falsepositives:
+    - Phan mem antivirus, EDR quet LSASS
+level: high</code></pre></div>
+        <p><strong>SPL:</strong> <code>... EventCode=10 TargetImage="*\lsass.exe" GrantedAccess IN ("*0x1010*", …) NOT (SourceImage IN ("C:\Windows\System32\*", "C:\Program Files\*"))</code></p>
+        <div class="callout warn"><span class="tag">Yêu cầu</span><p>Rule này cần bật Sysmon Event 10 (ProcessAccess) trong config Sysmon. Nếu bạn dùng config SwiftOnSecurity mặc định, LSASS access thường đã được bật.</p></div>
+
+        <h4>12.4 — <code>ps_download.yml</code> · Execution (PowerShell ScriptBlock 4104)</h4>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: PowerShell Download Cradle in ScriptBlock
+id: 1e2f3a4b-5555-4666-c777-d88889999aaa
+status: test
+description: Phat hien script PowerShell tai va thuc thi code tu Internet (qua ScriptBlock Logging 4104)
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+author: Purple Team Lab
+date: 2026-07-08
+tags:
+    - attack.execution
+    - attack.t1059.001
+logsource:
+    product: windows
+    category: ps_script
+    definition: 'Requirements: Script Block Logging must be enabled'
+detection:
+    selection_download:
+        ScriptBlockText|contains:
+            - 'Net.WebClient'
+            - 'DownloadString'
+            - 'DownloadFile'
+            - 'Invoke-WebRequest'
+            - 'iwr '
+            - 'curl '
+    selection_exec:
+        ScriptBlockText|contains:
+            - 'IEX'
+            - 'Invoke-Expression'
+    condition: selection_download and selection_exec
+falsepositives:
+    - Script cai dat phan mem hop le (choco, scoop)
+level: high</code></pre></div>
+        <p><strong>Convert</strong> (nhớ dùng pipeline <code>windows-logsources</code>):</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p windows-logsources -p splunk_windows ps_download.yml</code></pre></div>
+        <div class="callout warn"><span class="tag">Yêu cầu</span><p>Cần bật <strong>Script Block Logging</strong> (GPO: <em>Administrative Templates → Windows Components → Windows PowerShell → Turn on PowerShell Script Block Logging</em>) thì mới có Event 4104.</p></div>
+
+        <h4>12.5 — <code>user_add_admin.yml</code> · Persistence (Security 4732)</h4>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: User Added to Local Administrators Group
+id: 2f3a4b5c-6666-4777-d888-e9999aaaabbb
+status: test
+description: Phat hien user duoc them vao nhom Administrators (Event 4732)
+references:
+    - https://attack.mitre.org/techniques/T1098/
+author: Purple Team Lab
+date: 2026-07-08
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4732
+        TargetUserName: 'Administrators'
+    condition: selection
+falsepositives:
+    - Admin cap quyen hop le
+level: high</code></pre></div>
+        <p><strong>SPL:</strong> <code>source="WinEventLog:Security" EventCode=4732 TargetUserName="Administrators"</code></p>
+
+        <h4>12.6 — <code>failed_logon.yml</code> · Correlation brute-force (Security 4625)</h4>
+        <p>File này có 2 phần ngăn bởi <code>---</code> (rule gốc + correlation). Nội dung đầy đủ đã trình bày ở <a href="#s9">phần 9</a>.</p>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section class="doc-section" id="s13">
+      <div class="sec-head"><span class="n">13</span><h3>Lỗi thường gặp</h3></div>
+      <div class="prose">
+        <h4>Lỗi 1 — <code>sigma check</code> báo lỗi SSL <code>CERTIFICATE_VERIFY_FAILED</code></h4>
+        <p><strong>Nguyên nhân:</strong> <code>sigma check</code> tải dữ liệu MITRE ATT&amp;CK về để xác thực tag, nhưng máy không xác minh được chứng chỉ SSL (thường do proxy công ty hoặc thiếu CA gốc).</p>
+        <p><strong>Cách fix</strong> (trỏ Python tới bộ chứng chỉ <code>certifi</code> có sẵn trong venv). Chạy 1 lần mỗi phiên PowerShell:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>$env:SSL_CERT_FILE = "$(python -c 'import certifi; print(certifi.where())')"</code></pre></div>
+        <p>Sau đó <code>sigma check</code> chạy bình thường. Muốn khỏi gõ lại mỗi lần, thêm dòng trên vào PowerShell profile (<code>$PROFILE</code>).</p>
+        <div class="callout note"><p><code>sigma convert</code> <strong>không</strong> cần internet, nên không dính lỗi này. Lỗi chỉ xuất hiện ở <code>check</code> (do bước validate tag MITRE).</p></div>
+
+        <h4>Lỗi 1b — <code>sigma check</code> báo <code>Failed to load MITRE D3FEND data</code></h4>
+        <p>Cùng họ với lỗi 1 nhưng là nguồn dữ liệu khác: pySigma 1.4.0 còn tải thêm bộ <strong>MITRE D3FEND</strong> để validate tag. Nếu máy không ra được Internet (hoặc proxy trả về <code>HTTP Error 403</code>), <code>sigma check</code> sẽ dừng với traceback — dù rule của bạn hoàn toàn đúng.</p>
+        <p>Cách chạy <code>check</code> <strong>hoàn toàn offline</strong>: loại validator đó ra (tôi đã test, hoạt động):</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma check -x d3_fendtag .\rules\
+
+# xem danh sach validator co the loai tru
+sigma list validators</code></pre></div>
+        <div class="callout note"><p>Chỉ loại <code>d3_fendtag</code> thôi, <strong>giữ lại <code>attacktag</code></strong> — vì validator ATT&amp;CK dùng dữ liệu đóng gói sẵn trong pySigma, chạy được offline, và chính nó bắt lỗi tag sai ở mục dưới.</p></div>
+
+        <h4>Lỗi 2 — Tag MITRE sai → <code>InvalidATTACKTagIssue</code></h4>
+        <p>Tag <strong>tactic</strong> dùng dấu gạch nối <code>-</code>, KHÔNG dùng gạch dưới <code>_</code>:</p>
+        <ul>
+          <li>✅ Đúng: <code>attack.credential-access</code>, <code>attack.lateral-movement</code>, <code>attack.privilege-escalation</code></li>
+          <li>❌ Sai: <code>attack.credential_access</code>, <code>attack.defense-evasion</code> (tactic này bản MITRE mới đổi tên)</li>
+        </ul>
+        <p>Danh sách tactic hợp lệ (bản trên máy bạn):</p>
+        <div class="codeblock"><pre class="code" data-lang="tactics"><code>collection, command-and-control, credential-access, defense-impairment,
+discovery, execution, exfiltration, impact, initial-access,
+lateral-movement, persistence, privilege-escalation,
+reconnaissance, resource-development, stealth</code></pre></div>
+        <p>Tag <strong>technique</strong> thì dùng <code>attack.tXXXX</code> (chữ thường), ví dụ <code>attack.t1059.001</code>.</p>
+        <div class="callout note">
+          <span class="tag">Đã kiểm chứng lại</span>
+          <p>Danh sách trên khớp đúng với dữ liệu ATT&amp;CK đóng gói trong pySigma 1.4.0 (bộ mà <code>sigma check</code> dùng để validate). Hai điểm gây bất ngờ nhất, đều là thật: <code>TA0005</code> nay tên là <strong><code>stealth</code></strong> (trước đây là <em>defense-evasion</em>), và <code>TA0112</code> <strong><code>defense-impairment</code></strong> là tactic mới. Vì vậy <code>attack.defense-evasion</code> đã <strong>không còn hợp lệ</strong> — đây là lỗi phổ biến khi bạn copy rule cũ từ SigmaHQ hoặc từ blog viết trước 2025.</p>
+        </div>
+
+        <h4>Lỗi 6 — Rule Linux convert ra query không có <code>index</code>/<code>sourcetype</code></h4>
+        <p>Không phải bug. <strong>Không có pipeline Linux sẵn cho Splunk</strong>, nên <code>-p splunk_windows</code> bỏ qua rule Linux hoàn toàn. Bạn phải tự viết pipeline — xem <a href="#s16">phần 16.2</a>.</p>
+
+        <h4>Lỗi 7 — Pipeline tự viết "không có tác dụng gì" (im lặng, không báo lỗi)</h4>
+        <p>Thường do một transformation có <strong>nhiều</strong> <code>rule_conditions</code>: pySigma ghép chúng bằng <strong>AND</strong> nên không rule nào thoả. Thêm <code>rule_cond_op: or</code>. Nếu viết sai thành <code>rule_condition_linking</code> sẽ nhận lỗi <code>AddConditionTransformation.__init__() got an unexpected keyword argument</code>.</p>
+
+        <h4>Lỗi 8 — Đã copy <code>savedsearches.conf</code> lên Splunk mà không có cảnh báo nào</h4>
+        <p>Output của Sigma <strong>không chứa</strong> <code>enableSched</code>, <code>cron_schedule</code> hay điều kiện trigger — nên rule chỉ là saved report nằm im. Phải bổ sung, xem <a href="#s17">phần 17.1</a>.</p>
+
+        <h4>Lỗi 3 — <code>sigma convert</code> báo "requires pipeline"</h4>
+        <p>Bạn quên <code>-p</code>. Splunk luôn cần ít nhất 1 pipeline. Thêm <code>-p sysmon -p splunk_windows</code> (hoặc pipeline phù hợp logsource).</p>
+
+        <h4>Lỗi 4 — Query đúng nhưng Splunk không ra kết quả</h4>
+        <p>Không phải lỗi Sigma. Kiểm tra theo thứ tự:</p>
+        <ol>
+          <li><strong>Sai index?</strong> Thêm/đổi <code>index=</code> ở đầu (Sigma không tự thêm index).</li>
+          <li><strong>Log chưa được đẩy?</strong> Kiểm tra Universal Forwarder và <code>inputs.conf</code> có bật kênh đó chưa (đặc biệt Sysmon và PowerShell/Operational).</li>
+          <li><strong>Chưa bật sự kiện đó?</strong> Event 4104 cần bật Script Block Logging; Event 10 cần bật trong config Sysmon; Event 4732/4625 cần bật Audit Policy.</li>
+          <li><strong>Sai khung thời gian?</strong> Nới rộng time range.</li>
+          <li><strong>Tên field khác?</strong> Đôi khi field trong log Splunk của bạn tên hơi khác (vd <code>Account_Name</code> vs <code>TargetUserName</code>) do add-on. Kiểm tra bằng cách tìm thô trước rồi xem field thật.</li>
+        </ol>
+
+        <h4>Lỗi 5 — <code>Activate.ps1</code> bị chặn ("running scripts is disabled")</h4>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</code></pre></div>
+      </div>
+    </section>
+
+    <!-- 14 -->
+    <section class="doc-section" id="s14">
+      <div class="sec-head"><span class="n">14</span><h3>Tài nguyên</h3></div>
+      <div class="prose">
+        <ul>
+          <li><strong>Kho rule cộng đồng (quan trọng nhất):</strong> SigmaHQ — <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener">github.com/SigmaHQ/sigma</a>. Tải về, vào thư mục <code>rules/windows/</code>, convert hàng loạt sang Splunk:
+            <div class="codeblock" style="margin-top:.6rem;"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p sysmon -p splunk_windows -s -od .\output_spl\ .\sigma\rules\windows\process_creation\</code></pre></div>
+            (<code>-s</code> bỏ qua rule không dịch được, <code>-od</code> xuất mỗi rule 1 file.)
+          </li>
+          <li><strong>Tài liệu spec chính thức:</strong> <a href="https://sigmahq.io/docs/" target="_blank" rel="noopener">sigmahq.io/docs</a></li>
+          <li><strong>sigma-cli:</strong> <a href="https://github.com/SigmaHQ/sigma-cli" target="_blank" rel="noopener">github.com/SigmaHQ/sigma-cli</a></li>
+          <li><strong>MITRE ATT&amp;CK (tra Txxxx):</strong> <a href="https://attack.mitre.org" target="_blank" rel="noopener">attack.mitre.org</a></li>
+          <li><strong>Atomic Red Team (chạy tấn công thử để test rule):</strong> <a href="https://github.com/redcanaryco/atomic-red-team" target="_blank" rel="noopener">github.com/redcanaryco/atomic-red-team</a></li>
+          <li><strong>Sysmon config khuyến nghị:</strong> SwiftOnSecurity — <a href="https://github.com/SwiftOnSecurity/sysmon-config" target="_blank" rel="noopener">github.com/SwiftOnSecurity/sysmon-config</a></li>
+          <li><strong>Viết pipeline (tài liệu pySigma):</strong> <a href="https://sigmahq-pysigma.readthedocs.io/en/latest/Processing_Pipelines.html" target="_blank" rel="noopener">sigmahq-pysigma.readthedocs.io — Processing Pipelines</a></li>
+        </ul>
+
+        <h4>Nguồn dẫn cho phần Linux &amp; triển khai (phần 15–17)</h4>
+        <ul>
+          <li><strong>Sysmon for Linux</strong> (Sysinternals/Microsoft) — <a href="https://github.com/Sysinternals/SysmonForLinux" target="_blank" rel="noopener">github.com/Sysinternals/SysmonForLinux</a>. Giám sát vòng đời tiến trình, kết nối mạng, ghi file; có package trong repo Linux chính thức của Microsoft.</li>
+          <li><strong>Sourcetype log Linux</strong> (<code>auditd</code>, <code>linux_secure</code>, <code>sysmon:linux</code>) — <a href="https://research.splunk.com/sources/platforms/linux/" target="_blank" rel="noopener">research.splunk.com — Linux Data Sources</a></li>
+          <li><strong>Cấu hình auditd cho Splunk</strong> (<code>log_format = ENRICHED</code>) — <a href="https://docs.splunk.com/Documentation/AddOns/released/Linux/Configure4" target="_blank" rel="noopener">docs.splunk.com — Configure AuditD to send data to the Splunk Add-on for Linux</a></li>
+          <li><strong>Cài add-on trong môi trường phân tán</strong> (search head / indexer / forwarder) — <a href="https://docs.splunk.com/Documentation/AddOns/released/Overview/Distributedinstall" target="_blank" rel="noopener">docs.splunk.com — Install an add-on in a distributed deployment</a></li>
+          <li><strong>Splunk Add-on for Unix and Linux</strong> — <a href="https://splunkbase.splunk.com/app/833" target="_blank" rel="noopener">splunkbase.splunk.com/app/833</a></li>
+        </ul>
+        <div class="callout note">
+          <span class="tag">Mức độ kiểm chứng của tài liệu này</span>
+          <p><strong>Đã chạy thật:</strong> toàn bộ lệnh <code>sigma-cli</code>, output SPL, pipeline Linux tự viết, danh sách plugin/pipeline, danh sách tactic ATT&amp;CK (sigma-cli 3.1.0 · pySigma 1.4.0).</p>
+          <p><strong>Dựa trên tài liệu, chưa test trên máy bạn:</strong> các đoạn cấu hình phía Splunk (<code>inputs.conf</code>, <code>indexes.conf</code>, <code>savedsearches.conf</code>, add-on) và Sysmon/auditd. Hãy áp dụng từng bước nhỏ và đối chiếu với hệ thống thật của bạn.</p>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 15 -->
+    <section class="doc-section" id="s15">
+      <div class="sec-head"><span class="n">15</span><h3>Chuẩn bị nguồn log trên forwarder</h3></div>
+      <div class="prose">
+        <div class="callout warn">
+          <span class="tag">Nguyên tắc cốt lõi</span>
+          <p><strong>Sigma không tạo ra log.</strong> Một rule chỉ trả về kết quả khi đủ <strong>3 điều kiện</strong>: ① sự kiện được <strong>bật</strong> trên máy nguồn → ② forwarder <strong>đẩy</strong> kênh log đó về Splunk → ③ Splunk <strong>tách được field</strong> đúng tên mà rule dùng. Thiếu bất kỳ điều nào, query vẫn đúng cú pháp nhưng trả về 0 dòng.</p>
+        </div>
+
+        <h4>15.1 — Forwarder Windows: bật nguồn sự kiện</h4>
+        <p><strong>a) Cài Sysmon</strong> (chạy CMD/PowerShell với quyền Administrator):</p>
+        <div class="codeblock"><pre class="code" data-lang="cmd"><code>REM Tai Sysmon tu Sysinternals, tai config tu SwiftOnSecurity
+sysmon64.exe -accepteula -i sysmonconfig-export.xml
+
+REM Kiem tra dang chay
+sc query Sysmon64
+
+REM Sau nay muon doi config
+sysmon64.exe -c sysmonconfig-export.xml</code></pre></div>
+        <p>Sysmon ghi vào kênh <code>Microsoft-Windows-Sysmon/Operational</code>. Đây là nguồn cấp cho mọi rule dùng <code>category: process_creation</code>, <code>process_access</code>, <code>network_connection</code>…</p>
+
+        <p><strong>b) Bật Audit Policy</strong> — cần cho các rule dùng <code>service: security</code> (Event 4625, 4732…):</p>
+        <div class="codeblock"><pre class="code" data-lang="cmd"><code>REM 4624 / 4625 - dang nhap thanh cong / that bai
+auditpol /set /subcategory:"Logon" /success:enable /failure:enable
+
+REM 4732 - them user vao nhom local
+auditpol /set /subcategory:"Security Group Management" /success:enable
+
+REM Xem lai cau hinh hien tai
+auditpol /get /category:*</code></pre></div>
+
+        <p><strong>c) Bật PowerShell Script Block Logging</strong> — cần cho Event 4104 (<code>category: ps_script</code>). Qua GPO: <em>Computer Configuration → Administrative Templates → Windows Components → Windows PowerShell → Turn on PowerShell Script Block Logging</em>. Hoặc qua registry:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>$k = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging"
+New-Item -Path $k -Force | Out-Null
+New-ItemProperty -Path $k -Name EnableScriptBlockLogging -Value 1 -PropertyType DWord -Force</code></pre></div>
+
+        <p><strong>d) <code>inputs.conf</code> trên Universal Forwarder Windows</strong> — đây là file quyết định kênh nào được đẩy về:</p>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code># C:\Program Files\SplunkUniversalForwarder\etc\apps\lab_inputs_win\local\inputs.conf
+
+[WinEventLog://Security]
+disabled = 0
+index = windows
+renderXml = false
+
+[WinEventLog://Application]
+disabled = 0
+index = windows
+renderXml = false
+
+[WinEventLog://Microsoft-Windows-Sysmon/Operational]
+disabled = 0
+index = windows
+renderXml = false
+
+[WinEventLog://Microsoft-Windows-PowerShell/Operational]
+disabled = 0
+index = windows
+renderXml = false</code></pre></div>
+        <div class="callout warn">
+          <span class="tag">Bẫy quan trọng: renderXml</span>
+          <p>Sigma + pipeline <code>splunk_windows</code> sinh ra query dạng <code>source="WinEventLog:Security" EventCode=4625 TargetUserName="…"</code>. Cách đặt tên này ứng với input <strong>không dùng XML</strong> (<code>renderXml = false</code>). Nếu bạn bật <code>renderXml = true</code>, Splunk lưu event dưới dạng XML thô và tên field sẽ khác (ví dụ <code>Event.EventData.TargetUserName</code>) → <strong>rule Sigma sẽ không khớp</strong>. Với lab Sigma, để <code>renderXml = false</code>.</p>
+        </div>
+        <p>Sau khi sửa, restart forwarder:</p>
+        <div class="codeblock"><pre class="code" data-lang="cmd"><code>"C:\Program Files\SplunkUniversalForwarder\bin\splunk.exe" restart</code></pre></div>
+
+        <h4>15.2 — Add-on trên Splunk server (bước hay bị bỏ sót nhất)</h4>
+        <p>Rule Sigma tham chiếu tới các field như <code>EventCode</code>, <code>Image</code>, <code>CommandLine</code>, <code>TargetUserName</code>. Những field này <strong>không tự nhiên có</strong> — chúng do add-on tách ra ở <em>search time</em>. Nếu Splunk server chưa có add-on tương ứng, log vẫn nằm trong index nhưng query Sigma không khớp gì cả.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Add-on</th><th>Cho log gì</th><th>Cài ở đâu</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Splunk Add-on for Microsoft Windows</strong> (<code>Splunk_TA_windows</code>)</td><td>Security, Application, Sysmon, PowerShell</td><td>Splunk server (search head + indexer) — <strong>tắt input</strong>; input chỉ cấu hình trên forwarder</td></tr>
+            <tr><td><strong>Splunk Add-on for Unix and Linux</strong> (<code>Splunk_TA_nix</code>)</td><td>auditd, /var/log/secure</td><td>Splunk server + forwarder Linux</td></tr>
+            <tr><td><strong>Splunk Add-on for Sysmon for Linux</strong></td><td><code>sourcetype=sysmon:linux</code></td><td>Splunk server (nếu bạn dùng Sysmon for Linux)</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout note"><p>Tài liệu Splunk hướng dẫn: trong triển khai phân tán, add-on được cài lên search head để có chức năng search-time, nên <strong>ẩn add-on và không tạo input trên search head</strong> nhằm tránh thu thập dữ liệu trùng; phần thu thập dữ liệu đặt ở forwarder. Nguồn: <a href="https://docs.splunk.com/Documentation/AddOns/released/Overview/Distributedinstall" target="_blank" rel="noopener">docs.splunk.com — Install an add-on in a distributed Splunk Enterprise deployment</a>.</p></div>
+        <p>Vì lab của bạn chỉ có <strong>1 Splunk server đóng cả 2 vai</strong> (indexer + search head), bạn chỉ cần cài add-on <strong>một lần</strong> trên máy đó là xong.</p>
+
+        <h4>15.3 — Forwarder Linux: bật nguồn sự kiện</h4>
+        <p><strong>a) auditd</strong> — nguồn mặc định, có sẵn trên hầu hết distro. Đặt <code>log_format</code> trong <code>/etc/audit/auditd.conf</code>:</p>
+        <div class="codeblock"><pre class="code" data-lang="bash"><code>sudo sed -i 's/^log_format.*/log_format = ENRICHED/' /etc/audit/auditd.conf
+sudo systemctl restart auditd
+sudo auditctl -s          # kiem tra auditd dang chay</code></pre></div>
+        <div class="callout note"><p>Splunk khuyến nghị đặt <code>log_format = ENRICHED</code> để auditd giải mã sẵn uid/gid/syscall/địa chỉ socket trước khi ghi ra file, giúp map CIM đúng. Nguồn: <a href="https://docs.splunk.com/Documentation/AddOns/released/Linux/Configure4" target="_blank" rel="noopener">docs.splunk.com — Configure AuditD to send data to the Splunk Add-on for Linux</a>.</p></div>
+        <p>Thêm audit rule để bắt việc thực thi tiến trình (tương đương Sysmon Event 1):</p>
+        <div class="codeblock"><pre class="code" data-lang="bash"><code># /etc/audit/rules.d/purple.rules
+-a always,exit -F arch=b64 -S execve -k proc_exec
+-a always,exit -F arch=b32 -S execve -k proc_exec
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/sudoers -p wa -k privesc
+
+# nap lai
+sudo augenrules --load
+sudo auditctl -l</code></pre></div>
+
+        <p><strong>b) <code>inputs.conf</code> trên Universal Forwarder Linux:</strong></p>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code># /opt/splunkforwarder/etc/apps/lab_inputs_nix/local/inputs.conf
+
+[monitor:///var/log/audit/audit.log]
+disabled = 0
+index = linux
+sourcetype = auditd
+
+# RHEL / CentOS / Rocky
+[monitor:///var/log/secure]
+disabled = 0
+index = linux
+sourcetype = linux_secure
+
+# Debian / Ubuntu
+[monitor:///var/log/auth.log]
+disabled = 0
+index = linux
+sourcetype = linux_secure</code></pre></div>
+        <div class="codeblock"><pre class="code" data-lang="bash"><code># UF chay bang user splunk -&gt; can quyen doc audit.log
+sudo usermod -aG adm splunk            # Debian/Ubuntu
+sudo setfacl -m u:splunk:r /var/log/audit/audit.log   # hoac dung ACL
+
+sudo /opt/splunkforwarder/bin/splunk restart</code></pre></div>
+
+        <p><strong>c) Tuỳ chọn — Sysmon for Linux.</strong> Nếu muốn dùng lại chính các <code>category:</code> của Sigma (<code>process_creation</code>, <code>network_connection</code>, <code>file_event</code>) với đúng tên field <code>Image</code>, <code>CommandLine</code>, hãy cài Sysmon for Linux thay vì chỉ dựa vào auditd. <a href="https://github.com/Sysinternals/SysmonForLinux" target="_blank" rel="noopener">Sysmon for Linux</a> giám sát vòng đời tiến trình, kết nối mạng và ghi file, và có sẵn trong repository Linux chính thức của Microsoft. Log về Splunk với <code>sourcetype=sysmon:linux</code> qua Splunk Add-on for Sysmon for Linux.</p>
+
+        <h4>15.4 — Tạo index trên Splunk server</h4>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code># C:\Program Files\Splunk\etc\apps\purple_sigma\local\indexes.conf
+
+[windows]
+homePath   = $SPLUNK_DB\windows\db
+coldPath   = $SPLUNK_DB\windows\colddb
+thawedPath = $SPLUNK_DB\windows\thaweddb
+
+[linux]
+homePath   = $SPLUNK_DB\linux\db
+coldPath   = $SPLUNK_DB\linux\colddb
+thawedPath = $SPLUNK_DB\linux\thaweddb</code></pre></div>
+        <p>Hoặc tạo nhanh qua Splunk Web: <strong>Settings → Indexes → New Index</strong>.</p>
+
+        <h4>15.5 — Checklist xác minh trước khi viết rule</h4>
+        <p>Chạy lần lượt các query sau trong Splunk Web. Nếu có dòng nào ra rỗng, sửa ngay ở tầng đó trước khi làm tiếp:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Kiểm tra</th><th>SPL</th><th>Kỳ vọng</th></tr></thead>
+          <tbody>
+            <tr><td>Forwarder có kết nối?</td><td><code>index=_internal source=*metrics.log group=tcpin_connections | stats count by hostname</code></td><td>thấy cả 2 forwarder</td></tr>
+            <tr><td>Log Windows về chưa?</td><td><code>index=windows | stats count by source</code></td><td>4 dòng source</td></tr>
+            <tr><td>Sysmon + field tách đúng?</td><td><code>index=windows source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 | table _time Image CommandLine</code></td><td>có giá trị, không rỗng</td></tr>
+            <tr><td>PowerShell 4104?</td><td><code>index=windows EventCode=4104 | head 5</code></td><td>có dòng</td></tr>
+            <tr><td>Log Linux về chưa?</td><td><code>index=linux | stats count by sourcetype host</code></td><td>thấy sourcetype thật của bạn</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout warn">
+          <span class="tag">Ghi tên sourcetype thật lại</span>
+          <p>Dòng cuối bảng trên rất quan trọng: <strong>tên sourcetype Linux khác nhau tuỳ cách bạn cấu hình</strong>. Tài liệu của Splunk có chỗ hướng dẫn đặt sourcetype là <code>linux:audit</code>, còn thư viện detection của Splunk lại liệt kê <code>auditd</code>. Đừng đoán — chạy query trên, ghi lại tên bạn thật sự thấy, rồi dùng đúng tên đó trong pipeline ở <a href="#s16">phần 16</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16 -->
+    <section class="doc-section" id="s16">
+      <div class="sec-head"><span class="n">16</span><h3>Áp dụng cho forwarder Linux</h3></div>
+      <div class="prose">
+        <div class="callout warn">
+          <span class="tag">Đây là phần trước đây tài liệu còn thiếu hoàn toàn</span>
+          <p>Toàn bộ 14 phần đầu chỉ nói về Windows/Sysmon. Nhưng bạn có <strong>1 forwarder Linux</strong>, và Linux cần cách làm khác — vì <strong>không có pipeline Linux sẵn cho Splunk</strong>.</p>
+        </div>
+
+        <h4>16.1 — Vấn đề: pipeline <code>splunk_windows</code> không xử lý rule Linux</h4>
+        <p>Chạy <code>sigma plugin list</code>, bạn sẽ thấy có pipeline cho Sysmon và Windows, nhưng <strong>không có plugin nào ánh xạ log Linux sang Splunk</strong> (chỉ có <code>rclinuxedr</code> cho Red Canary LinuxEDR — không dùng được ở đây).</p>
+        <p>Hậu quả, khi convert một rule Linux:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p splunk_windows lin_auditd.yml</code></pre></div>
+        <p>Kết quả thật (đã chạy, sigma-cli 3.1.0 / pySigma 1.4.0):</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>type="SYSCALL" exe="*/chmod"</code></pre></div>
+        <p><strong>Không có <code>index=</code>, không có <code>sourcetype=</code>.</strong> Dán câu này vào Splunk là bạn đang quét toàn bộ dữ liệu của mọi index — chậm, tốn tài nguyên, và dễ khớp nhầm sang log khác. Đối chiếu với rule Windows thì pipeline tự thêm <code>source="WinEventLog:…"</code> giúp bạn; với Linux thì <strong>bạn phải tự làm</strong>.</p>
+
+        <h4>16.2 — Giải pháp: tự viết pipeline <code>splunk_linux.yml</code></h4>
+        <p>Tạo file này một lần, dùng mãi. Nội dung dưới đây tôi <strong>đã chạy thật và verify từng dòng output</strong>:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>name: Splunk Linux logsources (lab)
+priority: 20
+transformations:
+
+  # --- Sysmon for Linux: process_creation -&gt; EventCode 1 ---
+  - id: lnx_sysmon_proc
+    type: add_condition
+    conditions:
+      index: linux
+      sourcetype: 'sysmon:linux'
+      EventCode: 1
+    rule_conditions:
+      - type: logsource
+        product: linux
+        category: process_creation
+
+  # --- Sysmon for Linux: network_connection -&gt; EventCode 3 ---
+  - id: lnx_sysmon_net
+    type: add_condition
+    conditions:
+      index: linux
+      sourcetype: 'sysmon:linux'
+      EventCode: 3
+    rule_conditions:
+      - type: logsource
+        product: linux
+        category: network_connection
+
+  # --- auditd ---
+  - id: lnx_auditd
+    type: add_condition
+    conditions:
+      index: linux
+      sourcetype: 'auditd'
+    rule_conditions:
+      - type: logsource
+        product: linux
+        service: auditd
+
+  # --- /var/log/secure : sshd, auth, sudo ---
+  - id: lnx_secure
+    type: add_condition
+    conditions:
+      index: linux
+      sourcetype: 'linux_secure'
+    rule_cond_op: or
+    rule_conditions:
+      - type: logsource
+        product: linux
+        service: sshd
+      - type: logsource
+        product: linux
+        service: auth
+      - type: logsource
+        product: linux
+        service: sudo</code></pre></div>
+        <div class="callout warn">
+          <span class="tag">Chi tiết dễ sai nhất</span>
+          <p>Khi một transformation có <strong>nhiều</strong> <code>rule_conditions</code>, pySigma mặc định ghép chúng bằng <strong>AND</strong> — nghĩa là rule phải đồng thời là <code>sshd</code> và <code>auth</code> và <code>sudo</code>, điều không thể xảy ra, và transformation sẽ <em>im lặng không áp dụng</em>. Phải thêm <code>rule_cond_op: or</code>. Lưu ý khoá đúng là <code>rule_cond_op</code> (không phải <code>rule_condition_linking</code> — viết sai sẽ bị lỗi <code>unexpected keyword argument</code>).</p>
+        </div>
+
+        <p>Cách dùng — <strong>không</strong> cần kèm <code>splunk_windows</code>:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>sigma convert -t splunk -p .\pipelines\splunk_linux.yml .\rules\linux\</code></pre></div>
+        <p>Kết quả thật với 4 loại rule khác nhau:</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>lin_proc     -&gt; index="linux" sourcetype="sysmon:linux" EventCode=1 Image="*/curl" CommandLine="*http*"
+lin_net      -&gt; index="linux" sourcetype="sysmon:linux" EventCode=3 DestinationPort=4444
+lin_auditd   -&gt; index="linux" sourcetype="auditd" type="SYSCALL" exe="*/chmod"
+lin_ssh      -&gt; index="linux" sourcetype="linux_secure" "Failed password"</code></pre></div>
+        <div class="callout note"><p><strong>Pipeline này an toàn khi xếp chồng.</strong> Tôi đã test convert một rule Windows với cả <code>-p sysmon -p splunk_windows -p splunk_linux.yml</code>: kết quả vẫn ra đúng <code>source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1</code>, không bị chèn điều kiện Linux — vì mỗi transformation đã bị giới hạn bởi <code>product: linux</code>.</p></div>
+
+        <h4>16.3 — Bảng tra logsource Linux → Splunk</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Bạn muốn bắt gì</th><th>Viết logsource</th><th>Nguồn log trên máy Linux</th><th>sourcetype Splunk</th></tr></thead>
+          <tbody>
+            <tr><td>Tiến trình thực thi</td><td><code>product: linux</code><br><code>category: process_creation</code></td><td>Sysmon for Linux (EventID 1) <em>hoặc</em> auditd EXECVE</td><td><code>sysmon:linux</code> / <code>auditd</code></td></tr>
+            <tr><td>Kết nối mạng ra ngoài</td><td><code>category: network_connection</code></td><td>Sysmon for Linux (EventID 3)</td><td><code>sysmon:linux</code></td></tr>
+            <tr><td>Tạo/ghi file</td><td><code>category: file_event</code></td><td>Sysmon for Linux (EventID 11)</td><td><code>sysmon:linux</code></td></tr>
+            <tr><td>Syscall, sửa file hệ thống, thêm user</td><td><code>service: auditd</code></td><td><code>/var/log/audit/audit.log</code></td><td><code>auditd</code></td></tr>
+            <tr><td>SSH đăng nhập sai / brute-force</td><td><code>service: sshd</code></td><td><code>/var/log/secure</code> · <code>/var/log/auth.log</code></td><td><code>linux_secure</code></td></tr>
+            <tr><td>Lạm dụng sudo</td><td><code>service: sudo</code></td><td><code>/var/log/secure</code> · <code>/var/log/auth.log</code></td><td><code>linux_secure</code></td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout note"><p>Các sourcetype trên lấy theo thư viện nguồn dữ liệu của Splunk: auditd dùng sourcetype <code>auditd</code>, log <code>/var/log/secure</code> dùng <code>linux_secure</code> (cả hai thuộc Splunk Add-on for Unix and Linux), còn Sysmon for Linux dùng <code>sysmon:linux</code> với source <code>Syslog:Linux-Sysmon/Operational</code>. Nguồn: <a href="https://research.splunk.com/sources/platforms/linux/" target="_blank" rel="noopener">research.splunk.com — Linux Data Sources</a>. Vẫn nên đối chiếu với sourcetype thật trên Splunk của bạn (xem mục 15.5).</p></div>
+
+        <h4>16.4 — Nếu chỉ có auditd, không cài Sysmon for Linux</h4>
+        <p>Rule Sigma dùng <code>category: process_creation</code> mặc định giả định tên field kiểu Sysmon (<code>Image</code>, <code>CommandLine</code>). auditd không có các field đó — nó dùng <code>exe</code>, <code>proctitle</code>, <code>uid</code>. Thêm một pipeline ánh xạ tên field:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>name: Map process_creation fields to auditd
+priority: 15
+transformations:
+  - id: map_proc_to_auditd
+    type: field_name_mapping
+    mapping:
+      Image: exe
+      CommandLine: proctitle
+      User: uid
+    rule_conditions:
+      - type: logsource
+        product: linux
+        category: process_creation
+
+  - id: auditd_source
+    type: add_condition
+    conditions:
+      index: linux
+      sourcetype: 'auditd'
+      type: 'EXECVE'
+    rule_conditions:
+      - type: logsource
+        product: linux
+        category: process_creation</code></pre></div>
+        <p>Kết quả thật:</p>
+        <div class="codeblock"><pre class="code" data-lang="spl"><code>index="linux" sourcetype="auditd" type="EXECVE" exe="*/curl" proctitle="*http*"</code></pre></div>
+        <div class="callout warn">
+          <span class="tag">Hạn chế cần biết</span>
+          <p>auditd thường ghi <code>proctitle</code> dưới dạng <strong>hex</strong> khi command line có ký tự đặc biệt, và tách một lệnh thành nhiều dòng (<code>SYSCALL</code>, <code>EXECVE</code>, <code>PROCTITLE</code>, <code>PATH</code>) phải nối lại bằng <code>msg</code>. Vì vậy điều kiện <code>CommandLine|contains</code> có thể không khớp như mong đợi. <strong>Nếu mục tiêu là phát hiện hành vi tiến trình trên Linux, Sysmon for Linux cho kết quả sát Sigma hơn nhiều so với auditd thuần.</strong></p>
+        </div>
+
+        <h4>16.5 — Hai rule Linux mẫu (đã <code>sigma check</code> 0 lỗi + convert OK)</h4>
+        <p><strong>a) <code>lnx_ssh_bruteforce.yml</code></strong> — brute-force SSH, dùng correlation:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: SSH Failed Password
+id: 33333333-4444-4555-8666-777788889999
+status: test
+description: Phat hien dang nhap SSH that bai
+references:
+    - https://attack.mitre.org/techniques/T1110/
+author: Purple Team Lab
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: linux
+    service: sshd
+detection:
+    selection:
+        - 'Failed password'
+    condition: selection
+level: low
+---
+title: SSH Brute Force Attempt
+id: 44444444-5555-4666-8777-888899990000
+correlation:
+    type: event_count
+    rules:
+        - 33333333-4444-4555-8666-777788889999
+    group-by:
+        - host
+    timespan: 5m
+    condition:
+        gte: 10
+level: high</code></pre></div>
+
+        <p><strong>b) <code>lnx_suspicious_download.yml</code></strong> — tải payload bằng curl/wget:</p>
+        <div class="codeblock"><pre class="code" data-lang="yaml"><code>title: Linux Download Tool Execution
+id: 22222222-3333-4444-8555-666677778888
+status: test
+description: Phat hien curl/wget tai file tu Internet - buoc dau cua nhieu chuoi tan cong
+references:
+    - https://attack.mitre.org/techniques/T1105/
+author: Purple Team Lab
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    selection_tool:
+        Image|endswith:
+            - '/curl'
+            - '/wget'
+    selection_net:
+        CommandLine|contains:
+            - 'http://'
+            - 'https://'
+    filter_pkg:
+        CommandLine|contains:
+            - 'apt'
+            - 'yum'
+            - 'dnf'
+    condition: selection_tool and selection_net and not filter_pkg
+falsepositives:
+    - Script cai dat phan mem hop le
+level: medium</code></pre></div>
+
+        <h4>16.6 — Lệnh convert cho Linux (dán vào cheat sheet)</h4>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code># Rule Linux dung Sysmon for Linux / auditd / linux_secure
+sigma convert -t splunk -p .\pipelines\splunk_linux.yml &lt;rule.yml&gt;
+
+# Neu chi co auditd (khong co Sysmon for Linux)
+sigma convert -t splunk -p .\pipelines\auditd_map.yml &lt;rule.yml&gt;
+
+# Ca thu muc rule Linux -&gt; savedsearches.conf
+sigma convert -t splunk -p .\pipelines\splunk_linux.yml -f savedsearches -s -o build\linux.conf .\rules\linux\
+
+# Kho rule cong dong SigmaHQ cho Linux
+sigma convert -t splunk -p .\pipelines\splunk_linux.yml -s -od .\out_linux\ .\sigma\rules\linux\</code></pre></div>
+      </div>
+    </section>
+
+    <!-- 17 -->
+    <section class="doc-section" id="s17">
+      <div class="sec-head"><span class="n">17</span><h3>Vận hành trên Splunk server</h3></div>
+      <div class="prose">
+        <h4>17.1 — <code>savedsearches.conf</code> do Sigma sinh ra còn thiếu gì</h4>
+        <p>Đây là output <strong>thật</strong> của <code>sigma convert -f savedsearches</code>:</p>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code>[default]
+dispatch.earliest_time = -30d
+dispatch.latest_time = now
+
+[Linux Suspicious Chmod]
+description =
+search = index="linux" sourcetype="auditd" type="SYSCALL" exe="*/chmod"</code></pre></div>
+        <div class="callout warn">
+          <span class="tag">Rất quan trọng</span>
+          <p>Chỉ có <code>search</code> và khung thời gian. <strong>Không có <code>enableSched</code>, không có <code>cron_schedule</code>, không có điều kiện trigger, không có action.</strong> Nếu bạn copy nguyên file này lên Splunk, mỗi rule chỉ trở thành một <em>saved report</em> nằm im — <strong>không có cảnh báo nào tự chạy</strong>. Rất nhiều người tưởng đã "triển khai xong" ở bước này.</p>
+        </div>
+        <p>Cách gọn nhất: bổ sung vào stanza <code>[default]</code> — trong một file <code>.conf</code>, <code>[default]</code> áp dụng cho <strong>mọi</strong> stanza trong cùng file đó, nên bạn khai báo một lần cho toàn bộ rule:</p>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code>[default]
+# --- lich chay ---
+enableSched = 1
+cron_schedule = */5 * * * *
+dispatch.earliest_time = -6m
+dispatch.latest_time = now
+
+# --- dieu kien canh bao: co bat ky ket qua nao ---
+counttype = number of events
+relation = greater than
+quantity = 0
+
+# --- chong spam: cung mot host thi 30 phut chi bao 1 lan ---
+alert.suppress = 1
+alert.suppress.period = 30m
+alert.suppress.fields = host
+
+# --- muc do + ghi vao index canh bao thay vi gui mail ---
+alert.severity = 4
+alert.track = 1
+action.email = 0</code></pre></div>
+        <div class="callout note"><p><strong>Nói rõ giới hạn kiểm chứng:</strong> phần <code>sigma-cli</code> và toàn bộ output SPL trong tài liệu này tôi đã chạy thật. Nhưng khối cấu hình <code>savedsearches.conf</code> ở trên tôi <strong>không có Splunk server để test</strong> — nó dựa trên cấu trúc chuẩn của <code>savedsearches.conf</code>. Hãy áp dụng cho <strong>1 rule trước</strong>, kiểm tra ở <em>Settings → Searches, reports, and alerts</em> xem alert có đúng lịch không, rồi mới nhân ra toàn bộ.</p></div>
+        <p>Ghép file lại bằng một lệnh:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code># default.conf chua khoi [default] ben tren
+Get-Content .\templates\default.conf, .\build\win_sysmon.conf, .\build\linux.conf |
+    Set-Content -Encoding utf8 .\build\savedsearches.conf</code></pre></div>
+        <div class="callout warn"><span class="tag">Lưu ý</span><p>Nhớ <strong>xoá stanza <code>[default]</code> mà Sigma tự sinh</strong> trong từng file <code>build\*.conf</code>, nếu không sẽ có 2 khối <code>[default]</code> trùng nhau và <code>dispatch.earliest_time = -30d</code> của Sigma sẽ ghi đè lịch 6 phút của bạn — alert chạy mỗi 5 phút nhưng quét lại 30 ngày dữ liệu.</p></div>
+
+        <h4>17.2 — Cấu trúc app trên Splunk server Windows</h4>
+        <div class="codeblock"><pre class="code" data-lang="cấu trúc"><code>C:\Program Files\Splunk\etc\apps\purple_sigma\
+├── local\
+│   ├── app.conf
+│   ├── indexes.conf         &lt;- index windows, linux (muc 15.4)
+│   └── savedsearches.conf   &lt;- rule Sigma da convert
+├── metadata\
+│   └── local.meta           &lt;- phan quyen doc/ghi
+└── default\                 &lt;- (khong sua tay o day)</code></pre></div>
+        <div class="codeblock"><pre class="code" data-lang="ini"><code># local\app.conf
+[ui]
+is_visible = 1
+label = Purple Sigma Detections
+
+[launcher]
+author = Purple Team Lab
+description = Detection rules sinh tu Sigma
+version = 1.0.0</code></pre></div>
+        <p>Nạp cấu hình mới. Với <code>savedsearches.conf</code> thường chỉ cần refresh, không cần restart cả Splunk:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code># Cach 1 - refresh (nhanh, khong ngat service)
+Start-Process "http://localhost:8000/debug/refresh"
+
+# Cach 2 - restart han
+&amp; "C:\Program Files\Splunk\bin\splunk.exe" restart</code></pre></div>
+
+        <h4>17.3 — Quy trình detection-as-code (khép kín)</h4>
+        <div class="codeblock"><pre class="code" data-lang="cấu trúc"><code>C:\SigmaLab\                     &lt;- git repo
+├── venv\
+├── rules\
+│   ├── windows\
+│   │   ├── sysmon\            -p sysmon -p splunk_windows
+│   │   ├── eventlog\          -p splunk_windows
+│   │   └── powershell\        -p windows-logsources -p splunk_windows
+│   └── linux\                 -p pipelines\splunk_linux.yml
+├── pipelines\
+│   ├── splunk_linux.yml
+│   └── auditd_map.yml
+├── templates\default.conf
+├── build\                      &lt;- .gitignore
+└── convert-all.ps1</code></pre></div>
+        <p><code>convert-all.ps1</code> — chạy một lệnh, ra đủ file cho cả 2 forwarder:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code>$ErrorActionPreference = "Stop"
+.\venv\Scripts\Activate.ps1
+$env:SSL_CERT_FILE = "$(python -c 'import certifi; print(certifi.where())')"
+
+# 1. Kiem tra rule truoc (sigma check tra ve exit code 1 neu co loi)
+sigma check .\rules\
+if ($LASTEXITCODE -ne 0) { throw "Rule khong hop le - dung lai" }
+
+New-Item -ItemType Directory -Force .\build | Out-Null
+
+# 2. Windows
+sigma convert -t splunk -p sysmon -p splunk_windows -f savedsearches -s `
+    -o .\build\win_sysmon.conf .\rules\windows\sysmon\
+sigma convert -t splunk -p splunk_windows -f savedsearches -s `
+    -o .\build\win_eventlog.conf .\rules\windows\eventlog\
+sigma convert -t splunk -p windows-logsources -p splunk_windows -f savedsearches -s `
+    -o .\build\win_powershell.conf .\rules\windows\powershell\
+
+# 3. Linux
+sigma convert -t splunk -p .\pipelines\splunk_linux.yml -f savedsearches -s `
+    -o .\build\linux.conf .\rules\linux\
+
+Write-Host "Xong. Xem .\build\" -ForegroundColor Green</code></pre></div>
+        <p>Vòng lặp làm việc: <code>sửa rule .yml</code> → <code>.\convert-all.ps1</code> → ghép <code>[default]</code> → copy vào <code>etc\apps\purple_sigma\local\</code> → <code>/debug/refresh</code> → <code>git commit</code>.</p>
+
+        <h4>17.4 — Quy ước đặt tên</h4>
+        <p>Tên stanza trong <code>savedsearches.conf</code> lấy từ <code>title</code> của rule, nên hãy đặt <code>title</code> có tiền tố để dễ lọc và dễ xoá hàng loạt:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Nguồn</th><th><code>title</code> nên viết</th><th>Ví dụ</th></tr></thead>
+          <tbody>
+            <tr><td>Sysmon Windows</td><td><code>[SIG-WIN] …</code></td><td><code>[SIG-WIN] Whoami Execution</code></td></tr>
+            <tr><td>Security / Application</td><td><code>[SIG-WEL] …</code></td><td><code>[SIG-WEL] User Added to Administrators</code></td></tr>
+            <tr><td>PowerShell 4104</td><td><code>[SIG-PS] …</code></td><td><code>[SIG-PS] Download Cradle</code></td></tr>
+            <tr><td>Linux</td><td><code>[SIG-LNX] …</code></td><td><code>[SIG-LNX] SSH Brute Force</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>Khi đó trong Splunk bạn lọc alert do Sigma sinh chỉ bằng cách tìm <code>SIG-</code>, và biết ngay rule đó thuộc forwarder nào.</p>
+      </div>
+    </section>
+
+    <!-- Appendix -->
+    <section class="doc-section" id="scheat">
+      <div class="sec-head"><span class="n">A</span><h3>Cheat Sheet</h3></div>
+      <div class="prose">
+        <h4>Cài ở máy nào — nhắc lại 1 dòng</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Máy</th><th>sigma-cli</th><th>Việc chính</th></tr></thead>
+          <tbody>
+            <tr><td>Máy phân tích</td><td><strong style="color:var(--good)">CÓ</strong></td><td>viết rule · <code>sigma check</code> · <code>sigma convert</code></td></tr>
+            <tr><td>Splunk server (Windows)</td><td>KHÔNG</td><td>add-on · index · <code>savedsearches.conf</code> · alert</td></tr>
+            <tr><td>Forwarder Windows</td><td>KHÔNG</td><td>Sysmon · Audit Policy · 4104 · <code>inputs.conf</code></td></tr>
+            <tr><td>Forwarder Linux</td><td>KHÔNG</td><td>auditd (± Sysmon for Linux) · <code>inputs.conf</code></td></tr>
+          </tbody>
+        </table></div>
+
+        <p>Bộ lệnh dán lên tường:</p>
+        <div class="codeblock"><pre class="code" data-lang="powershell"><code># --- Kích hoạt môi trường (mỗi phiên PowerShell) ---
+cd C:\SigmaLab; .\venv\Scripts\Activate.ps1
+$env:SSL_CERT_FILE = "$(python -c 'import certifi; print(certifi.where())')"
+
+# --- Kiểm tra rule (thêm -x d3_fendtag nếu máy không có Internet) ---
+sigma check .\rules\
+sigma check -x d3_fendtag .\rules\
+
+# --- Convert Sysmon (process/network/file/registry) ---
+sigma convert -t splunk -p sysmon -p splunk_windows &lt;rule.yml&gt;
+
+# --- Convert Security/Application log ---
+sigma convert -t splunk -p splunk_windows &lt;rule.yml&gt;
+
+# --- Convert PowerShell ScriptBlock (4104) ---
+sigma convert -t splunk -p windows-logsources -p splunk_windows &lt;rule.yml&gt;
+
+# --- Convert rule LINUX (pipeline tu viet, xem phan 16) ---
+sigma convert -t splunk -p .\pipelines\splunk_linux.yml &lt;rule.yml&gt;
+
+# --- Convert cả thư mục -> mỗi rule 1 file, bỏ qua rule lỗi ---
+sigma convert -t splunk -p sysmon -p splunk_windows -s -od .\out\ .\rules\
+
+# --- Xuất savedsearches.conf để nạp vào Splunk ---
+sigma convert -t splunk -p sysmon -p splunk_windows -f savedsearches -o savedsearches.conf .\rules\
+
+# --- Xem tài nguyên có sẵn ---
+sigma list targets ; sigma list pipelines</code></pre></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Loại log bạn đẩy</th><th>logsource</th><th>pipeline khi convert</th></tr></thead>
+          <tbody>
+            <tr><td>Sysmon (process, network, file…)</td><td><code>category: process_creation</code>…</td><td><code>-p sysmon -p splunk_windows</code></td></tr>
+            <tr><td>Security</td><td><code>service: security</code></td><td><code>-p splunk_windows</code></td></tr>
+            <tr><td>Application</td><td><code>service: application</code></td><td><code>-p splunk_windows</code></td></tr>
+            <tr><td>PowerShell 4104</td><td><code>category: ps_script</code></td><td><code>-p windows-logsources -p splunk_windows</code></td></tr>
+            <tr><td>Linux — Sysmon for Linux</td><td><code>product: linux</code> + <code>category: process_creation</code></td><td><code>-p pipelines\splunk_linux.yml</code></td></tr>
+            <tr><td>Linux — auditd</td><td><code>product: linux</code> + <code>service: auditd</code></td><td><code>-p pipelines\splunk_linux.yml</code></td></tr>
+            <tr><td>Linux — SSH / sudo</td><td><code>product: linux</code> + <code>service: sshd</code></td><td><code>-p pipelines\splunk_linux.yml</code></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <div class="callout" id="noresults" hidden>
+      <span class="tag" style="color:var(--muted);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;">Không có kết quả</span>
+      <p>Không tìm thấy phần nào khớp "<b id="nrq"></b>". Thử từ khoá khác, ví dụ <code>convert</code>, <code>pipeline</code>, <code>4104</code>, <code>lsass</code>.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var content = document.getElementById("content");
+  var sections = Array.prototype.slice.call(document.querySelectorAll(".doc-section"));
+  var tocLinks = {};
+  document.querySelectorAll(".toc a").forEach(function (a) {
+    tocLinks[a.getAttribute("href").slice(1)] = a;
+  });
+
+  /* ---------- copy buttons + code bars ---------- */
+  document.querySelectorAll("pre.code").forEach(function (pre) {
+    var bar = document.createElement("div");
+    bar.className = "codebar";
+    var lang = document.createElement("span");
+    lang.className = "lang";
+    lang.textContent = pre.getAttribute("data-lang") || "code";
+    var btn = document.createElement("button");
+    btn.className = "copy-btn";
+    btn.type = "button";
+    btn.textContent = "Chép";
+    btn.addEventListener("click", function () {
+      var text = pre.querySelector("code").innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = "✓ Đã chép";
+        btn.classList.add("done");
+        setTimeout(function () { btn.textContent = "Chép"; btn.classList.remove("done"); }, 1600);
+      });
+    });
+    bar.appendChild(lang);
+    bar.appendChild(btn);
+    var parent = pre.parentNode; /* .codeblock */
+    parent.insertBefore(bar, pre);
+  });
+
+  /* ---------- accent-insensitive fold with index map ---------- */
+  function foldChar(ch) {
+    return ch.toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+  function fold(str) {
+    var out = "";
+    for (var i = 0; i < str.length; i++) out += foldChar(str[i]);
+    return out;
+  }
+  function foldMap(str) {
+    var out = "", map = [];
+    for (var i = 0; i < str.length; i++) {
+      var f = foldChar(str[i]);
+      for (var j = 0; j < f.length; j++) { out += f[j]; map.push(i); }
+    }
+    return { out: out, map: map };
+  }
+
+  /* ---------- highlight ---------- */
+  function collectTextNodes(root) {
+    var nodes = [];
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        if (n.parentElement && n.parentElement.closest(".copy-btn, .codebar")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+  }
+  function highlightNode(node, q) {
+    var fm = foldMap(node.nodeValue);
+    var out = fm.out, map = fm.map, text = node.nodeValue;
+    var ranges = [], idx = out.indexOf(q);
+    while (idx !== -1) {
+      var s = map[idx], e = map[idx + q.length - 1] + 1;
+      ranges.push([s, e]);
+      idx = out.indexOf(q, idx + q.length);
+    }
+    if (!ranges.length) return 0;
+    var frag = document.createDocumentFragment(), pos = 0;
+    ranges.forEach(function (r) {
+      if (r[0] > pos) frag.appendChild(document.createTextNode(text.slice(pos, r[0])));
+      var m = document.createElement("mark");
+      m.className = "search-hl";
+      m.textContent = text.slice(r[0], r[1]);
+      frag.appendChild(m);
+      pos = r[1];
+    });
+    if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(frag, node);
+    return ranges.length;
+  }
+  function clearHighlights(root) {
+    root.querySelectorAll("mark.search-hl").forEach(function (m) {
+      m.parentNode.replaceChild(document.createTextNode(m.textContent), m);
+    });
+    root.normalize();
+  }
+  function highlight(root, q) {
+    var count = 0;
+    collectTextNodes(root).forEach(function (n) { count += highlightNode(n, q); });
+    return count;
+  }
+
+  /* ---------- search ---------- */
+  var q = document.getElementById("q");
+  var clearBtn = document.getElementById("clearBtn");
+  var meta = document.getElementById("searchMeta");
+  var noResults = document.getElementById("noresults");
+  var nrq = document.getElementById("nrq");
+  var timer = null;
+
+  function resetSearch() {
+    sections.forEach(function (s) { clearHighlights(s); s.hidden = false; });
+    Object.keys(tocLinks).forEach(function (k) { tocLinks[k].hidden = false; });
+    meta.innerHTML = "";
+    noResults.hidden = true;
+    clearBtn.style.display = "none";
+  }
+
+  function runSearch() {
+    var raw = q.value.trim();
+    clearBtn.style.display = raw ? "block" : "none";
+    if (raw.length < 2) { resetSearch(); return; }
+    var qf = fold(raw);
+    var visible = 0, totalHits = 0;
+    sections.forEach(function (s) {
+      clearHighlights(s);
+      var hits = highlight(s, qf);
+      var show = hits > 0;
+      s.hidden = !show;
+      var link = tocLinks[s.id];
+      if (link) link.hidden = !show;
+      if (show) { visible++; totalHits += hits; }
+    });
+    if (visible === 0) {
+      noResults.hidden = false;
+      nrq.textContent = raw;
+      meta.innerHTML = "<b>0</b> phần khớp";
+    } else {
+      noResults.hidden = true;
+      meta.innerHTML = "<b>" + visible + "</b>/" + sections.length + " phần · <b>" + totalHits + "</b> kết quả";
+    }
+  }
+
+  q.addEventListener("input", function () {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(runSearch, 110);
+  });
+  clearBtn.addEventListener("click", function () { q.value = ""; resetSearch(); q.focus(); });
+  q.addEventListener("keydown", function (e) { if (e.key === "Escape") { q.value = ""; resetSearch(); q.blur(); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== q && !/^(input|textarea)$/i.test(document.activeElement.tagName)) {
+      e.preventDefault(); q.focus();
+    }
+  });
+
+  /* ---------- scroll spy ---------- */
+  function setActive(id) {
+    Object.keys(tocLinks).forEach(function (k) { tocLinks[k].classList.toggle("active", k === id); });
+    var active = tocLinks[id];
+    if (active) active.scrollIntoView({ block: "nearest" });
+  }
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+  }, { rootMargin: "-8% 0px -82% 0px", threshold: 0 });
+  sections.forEach(function (s) { spy.observe(s); });
+
+  /* ---------- mobile drawer ---------- */
+  var sidebar = document.getElementById("sidebar");
+  var scrim = document.getElementById("scrim");
+  var menuToggle = document.getElementById("menuToggle");
+  function closeDrawer() { sidebar.classList.remove("open"); scrim.classList.remove("show"); }
+  menuToggle.addEventListener("click", function () {
+    var open = sidebar.classList.toggle("open");
+    scrim.classList.toggle("show", open);
+  });
+  scrim.addEventListener("click", closeDrawer);
+  document.querySelectorAll(".toc a").forEach(function (a) {
+    a.addEventListener("click", function () { if (window.matchMedia("(max-width: 900px)").matches) closeDrawer(); });
+  });
+
+  /* ---------- theme toggle ---------- */
+  var themeBtn = document.getElementById("themeBtn");
+  var themeIcon = document.getElementById("themeIcon");
+  themeBtn.addEventListener("click", function () {
+    var root = document.documentElement;
+    var cur = root.getAttribute("data-theme");
+    if (!cur) cur = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    var next = cur === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    themeIcon.textContent = next === "dark" ? "☾" : "☀";
+  });
+})();
+</script>
